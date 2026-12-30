@@ -1,6 +1,6 @@
 # Birthday Wish Template
 
-A small, cinematic fairytale experience for Jannatul Raisa Tanha. The scenes and content are reusable through the typed configuration in `src/config/birthday.ts`.
+A reusable, cinematic fairytale birthday experience. Update the recipient, wishes, theme, and audio through the typed configuration in `src/config/birthday.ts`.
 
 ## Run locally
 
