@@ -197,7 +197,7 @@ function GardenWaterfall({ x }: { x: number }) {
   }, []);
   const shader = useMemo(() => ({
     uniforms: { uTime: { value: 0 } },
-    vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    vertexShader: "uniform float uTime; varying vec2 vUv; void main(){vUv=uv;vec3 p=position;p.x+=sin(uv.y*5.0+uTime*0.7)*0.055+sin(uv.y*12.0-uTime*0.45)*0.018;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}",
     fragmentShader: "uniform float uTime; varying vec2 vUv; void main(){float stream=sin(vUv.x*34.0+sin(vUv.y*7.0-uTime*2.7))*0.5+0.5;float edge=smoothstep(0.0,0.12,vUv.x)*(1.0-smoothstep(0.88,1.0,vUv.x));float alpha=(0.8+stream*0.16)*edge*smoothstep(0.0,0.035,vUv.y);vec3 water=mix(vec3(0.08,0.63,0.77),vec3(0.88,0.99,1.0),stream*0.8);gl_FragColor=vec4(water,alpha);}",
   }), []);
   useEffect(() => () => { material.current?.dispose(); rockTexture.dispose(); }, [rockTexture]);
@@ -207,7 +207,7 @@ function GardenWaterfall({ x }: { x: number }) {
     <mesh position={[-0.94, 0.5, -0.55]} scale={[0.65, 0.9, 0.48]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#9995a4" roughness={0.98} /></mesh>
     <mesh position={[0.96, 0.52, -0.56]} scale={[0.68, 0.92, 0.5]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#a39eac" roughness={0.98} /></mesh>
     <mesh position={[0, 1.17, -0.44]} rotation={[0.04, 0.02, -0.015]}><boxGeometry args={[2.05, 0.26, 0.62, 5, 2, 2]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.045} color="#b4b0ba" roughness={0.96} /></mesh>
-    <mesh position={[0, 0.54, 0.04]}><planeGeometry args={[1.22, 1.48, 1, 12]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.54, 0.04]}><planeGeometry args={[1.22, 1.48, 4, 20]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
     {[-0.36, 0.28].map((offset) => <mesh key={offset} position={[offset, 0.5, 0.055]}><planeGeometry args={[0.045, 1.28, 1, 8]} /><meshBasicMaterial color="#e4ffff" transparent opacity={0.68} depthWrite={false} /></mesh>)}
     {[-0.76, 0.72].map((offset, i) => <mesh key={`moss-${offset}`} position={[offset, 0.3 + i * 0.08, -0.02]} scale={[0.34, 0.14, 0.1]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={i ? "#648368" : "#78916d"} roughness={0.96} /></mesh>)}
     <mesh position={[0, -0.18, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.82, 0.36, 1]}>
@@ -222,16 +222,16 @@ function GardenWaterfall({ x }: { x: number }) {
 
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
-    { x: -width * 0.34, color: "#f2bfd4", scale: 0.62 },
-    { x: -width * 0.3, color: "#f5d994", scale: 0.4 },
-    { x: -width * 0.26, color: "#d6b9ef", scale: 0.5 },
-    { x: -width * 0.22, color: "#f2bfd4", scale: 0.38 },
-    { x: -width * 0.18, color: "#f5d994", scale: 0.4 },
-    { x: width * 0.18, color: "#f5d994", scale: 0.4 },
-    { x: width * 0.22, color: "#f2bfd4", scale: 0.38 },
-    { x: width * 0.26, color: "#d6b9ef", scale: 0.48 },
-    { x: width * 0.3, color: "#f5d994", scale: 0.4 },
-    { x: width * 0.34, color: "#f2bfd4", scale: 0.62 },
+    { x: -width * 0.35, color: "#eaa1c4", scale: 0.9, kind: "rose" },
+    { x: -width * 0.31, color: "#f3d37d", scale: 0.62, kind: "tulip" },
+    { x: -width * 0.27, color: "#d6b9ef", scale: 0.8, kind: "rose" },
+    { x: -width * 0.23, color: "#f2bfd4", scale: 0.58, kind: "tulip" },
+    { x: -width * 0.19, color: "#e8a4c3", scale: 0.7, kind: "rose" },
+    { x: width * 0.19, color: "#f3d37d", scale: 0.6, kind: "tulip" },
+    { x: width * 0.23, color: "#e9a5c5", scale: 0.72, kind: "rose" },
+    { x: width * 0.27, color: "#d6b9ef", scale: 0.58, kind: "tulip" },
+    { x: width * 0.31, color: "#f3d37d", scale: 0.66, kind: "tulip" },
+    { x: width * 0.35, color: "#eaa1c4", scale: 0.92, kind: "rose" },
   ];
   const trees = [
     { x: -width * 0.33, scale: 1.12 }, { x: -width * 0.24, scale: 0.72 },
@@ -259,14 +259,26 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
     {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.31, -0.48]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
-      {[0, 1, 2, 3, 4].map((petal) => <mesh key={petal} position={[Math.cos(petal * Math.PI * 0.4) * 0.105, 0.49 + Math.sin(petal * Math.PI * 0.4) * 0.105, 0]}>
-        <sphereGeometry args={[0.085, 12, 10]} /><meshStandardMaterial color={flower.color} emissive={flower.color} emissiveIntensity={0.22} roughness={0.38} />
-      </mesh>)}
-      <mesh position={[0, 0.49, 0.025]}><sphereGeometry args={[0.055, 12, 10]} /><meshStandardMaterial color="#f5d994" emissive="#f5d994" emissiveIntensity={0.72} /></mesh>
+      {flower.kind === "rose" ? <>
+        {[0, 1, 2].map((layer) => Array.from({ length: 6 }, (_, petal) => {
+          const angle = (petal / 6) * Math.PI * 2 + layer * 0.48;
+          const radius = 0.04 + layer * 0.055;
+          return <mesh key={`${layer}-${petal}`} position={[Math.cos(angle) * radius, 0.47 + layer * 0.035, Math.sin(angle) * radius]} rotation={[0.15, 0, angle]}>
+            <sphereGeometry args={[0.075 - layer * 0.008, 12, 10]} /><meshStandardMaterial color={flower.color} emissive={flower.color} emissiveIntensity={0.18} roughness={0.48} />
+          </mesh>;
+        }))}
+      </> : <>
+        {[-1, 0, 1].map((petal) => <mesh key={petal} position={[petal * 0.055, 0.51, Math.abs(petal) * 0.012]} scale={[0.82, 1.55, 0.8]}>
+          <sphereGeometry args={[0.065, 12, 10]} /><meshStandardMaterial color={flower.color} emissive={flower.color} emissiveIntensity={0.2} roughness={0.42} />
+        </mesh>)}
+      </>}
+      <mesh position={[0, 0.49, 0.025]}><sphereGeometry args={[flower.kind === "rose" ? 0.045 : 0.035, 12, 10]} /><meshStandardMaterial color="#f5d994" emissive="#f5d994" emissiveIntensity={0.58} /></mesh>
     </group>)}
-    {[-1, 1].map((side) => <group key={`lantern-${side}`} position={[side * width * 0.31, -0.3, -0.35]}>
-      <mesh><sphereGeometry args={[0.055, 16, 12]} /><meshBasicMaterial color="#ffe7a6" toneMapped={false} /></mesh>
-      <pointLight color="#f5d994" intensity={0.48} distance={1.6} decay={2} />
+    {[-0.32, -0.2, 0.2, 0.32].map((position, i) => <group key={`lamp-${i}`} position={[width * position, -0.28, 0.12]}>
+      <mesh position={[0, 0.22, 0]}><cylinderGeometry args={[0.025, 0.04, 0.44, 10]} /><meshStandardMaterial color="#ab8862" metalness={0.62} roughness={0.4} /></mesh>
+      <mesh position={[0, 0.49, 0]}><sphereGeometry args={[0.095, 14, 12]} /><meshBasicMaterial color="#ffe8ad" toneMapped={false} /></mesh>
+      <mesh position={[0, 0.6, 0]}><coneGeometry args={[0.13, 0.12, 8]} /><meshStandardMaterial color="#d5b779" metalness={0.62} roughness={0.42} /></mesh>
+      <pointLight position={[0, 0.48, 0]} color="#f5d994" intensity={0.36} distance={1.8} decay={2} />
     </group>)}
     <pointLight position={[0, 0.9, 0.3]} color="#f5d994" intensity={1.2} distance={5.2} decay={2} />
     <pointLight position={[-width * 0.33, -0.02, 0.4]} color="#dba9ed" intensity={0.62} distance={2.8} decay={2} />
