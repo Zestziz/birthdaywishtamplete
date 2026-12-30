@@ -95,7 +95,7 @@ export default function Home() {
   const replay = () => { setOpened(false); setOut([false, false, false]); setCelebrated(false); setLetterOpen(false); transitionTo(0); };
 
   return <main className={`experience scene-${scene}`}>
-    {!webglReady && scene === 0 && <Sky/>}{!webglReady && scene === 2 && <><Sky garden/><GardenArt/></>}{!webglReady && scene === 5 && <Sky/>}<MotionCanvas scene={scene} invitationOpen={opened} extinguished={out} onReady={handleCanvasReady}/>
+    {!webglReady && scene === 0 && <Sky/>}{!webglReady && scene === 2 && <><Sky garden/><GardenArt/></>}{!webglReady && scene === 5 && <Sky/>}<MotionCanvas scene={scene} invitationOpen={opened} extinguished={out} onReady={handleCanvasReady}/>{webglReady && scene === 0 && <span className="moon-control-hint" aria-hidden="true">DRAG TO EXPLORE <i>↗</i></span>}
     <div className="grain" aria-hidden="true"/><header className="topbar"><a className="wordmark" href="#home" onClick={e => { e.preventDefault(); replay(); }}>✦ <span>A Little World</span></a><span className="chapter">{String(scene + 1).padStart(2, "0")} / 06 <i/></span><button className="music-toggle" onClick={toggleMusic} aria-pressed={musicOn} aria-label={audioMissing ? "Music unavailable" : musicOn ? "Turn music off" : "Turn music on"}><span>{musicOn ? "♪" : "♫"}</span><span className="music-label">{audioMissing ? "Music unavailable" : musicOn ? "Music on" : "Music off"}</span><i className={musicOn ? "equalizer playing" : "equalizer"}><b/><b/><b/></i></button></header>
     <div className="scene-stage" ref={stageRef} id="home">
       <AnimatePresence mode="wait">

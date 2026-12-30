@@ -8,49 +8,101 @@ import { BirthdayCake3D, Envelope3D, GardenEnvironment } from "@/components/scen
 
 type MotionCanvasProps = { scene: number; onReady?: () => void };
 
-function makeMoonRelief() {
-  const size = 256;
-  const data = new Uint8Array(size * size * 4);
-  let seed = 407;
-  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const craters = Array.from({ length: 58 }, () => ({ u: random(), v: random(), radius: 0.006 + random() * 0.025, depth: 12 + random() * 34 }));
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const u = x / size;
-      const v = y / size;
-      let relief = 128 + Math.sin(u * 42 + Math.sin(v * 19)) * 5 + Math.cos(v * 51) * 4;
-      for (const crater of craters) {
-        const dx = Math.min(Math.abs(u - crater.u), 1 - Math.abs(u - crater.u)) * Math.cos((v - crater.v) * Math.PI);
-        const dy = v - crater.v;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        const radius = crater.radius;
-        if (distance < radius * 1.45) {
-          const bowl = Math.max(0, 1 - distance / radius);
-          const rim = Math.exp(-Math.pow((distance / radius - 1.03) * 11, 2));
-          relief -= bowl * crater.depth * 0.46;
-          relief += rim * crater.depth * 0.25;
+function makeMoonTextures() {
+  const width = 1024;
+  const height = 512;
+  const color = new Uint8Array(width * height * 4);
+  const relief = new Uint8Array(width * height * 4);
+  const maria = [
+    { u: .19, v: .36, rx: .055, ry: .072, shade: 27 }, // Imbrium
+    { u: .28, v: .37, rx: .033, ry: .038, shade: 23 }, // Serenitatis
+    { u: .32, v: .45, rx: .044, ry: .052, shade: 25 }, // Tranquillitatis
+    { u: .37, v: .43, rx: .021, ry: .031, shade: 22 }, // Crisium
+    { u: .38, v: .53, rx: .050, ry: .062, shade: 26 }, // Fecunditatis
+    { u: .28, v: .59, rx: .033, ry: .039, shade: 24 }, // Nectaris
+    { u: .19, v: .58, rx: .052, ry: .050, shade: 24 }, // Nubium
+    { u: .14, v: .61, rx: .038, ry: .035, shade: 26 }, // Humorum
+    { u: .09, v: .48, rx: .082, ry: .17, shade: 23 }, // Oceanus Procellarum
+    { u: .48, v: .29, rx: .067, ry: .083, shade: 21 }, // Frigoris
+  ];
+  const putRelief = (x: number, y: number, value: number) => {
+    const p = (y * width + x) * 4;
+    const b = Math.max(0, Math.min(255, Math.round(value)));
+    relief[p] = relief[p + 1] = relief[p + 2] = b;
+    relief[p + 3] = 255;
+  };
+  for (let y = 0; y < height; y += 1) {
+    const v = y / height;
+    for (let x = 0; x < width; x += 1) {
+      const u = x / width;
+      const noise = Math.sin(x * .076 + Math.sin(y * .039)) * 4 + Math.sin(x * .019 + y * .061) * 5;
+      let tone = 183 + noise;
+      for (const basin of maria) {
+        const du = Math.min(Math.abs(u - basin.u), 1 - Math.abs(u - basin.u)) * Math.cos((v - basin.v) * Math.PI);
+        const d = Math.hypot(du / basin.rx, (v - basin.v) / basin.ry);
+        if (d < 1.18) {
+          const edge = Math.max(0, Math.min(1, (1.08 - d) / .22));
+          tone -= basin.shade * edge * edge * (3 - 2 * edge);
         }
       }
-      const index = (y * size + x) * 4;
-      data[index] = data[index + 1] = data[index + 2] = Math.max(72, Math.min(206, relief));
-      data[index + 3] = 255;
+      const p = (y * width + x) * 4;
+      color[p] = Math.max(0, Math.min(255, Math.round(tone * 1.015)));
+      color[p + 1] = Math.max(0, Math.min(255, Math.round(tone * .995)));
+      color[p + 2] = Math.max(0, Math.min(255, Math.round(tone * .96)));
+      color[p + 3] = 255;
+      putRelief(x, y, 137 + noise * 1.5);
     }
   }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
+
+  let seed = 407;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const craters = [
+    { u: .25, v: .72, r: .026, strength: 48 }, // Tycho
+    { u: .18, v: .43, r: .018, strength: 38 }, // Copernicus
+    { u: .285, v: .50, r: .014, strength: 31 },
+    { u: .16, v: .33, r: .012, strength: 28 },
+    ...Array.from({ length: 190 }, () => ({ u: random(), v: .12 + random() * .76, r: .0028 + random() ** 2 * .012, strength: 16 + random() * 25 })),
+  ];
+  for (const crater of craters) {
+    const cx = Math.round(crater.u * width);
+    const cy = Math.round(crater.v * height);
+    const rx = Math.max(3, Math.round(crater.r * width));
+    const ry = Math.max(2, Math.round(crater.r * height * .68));
+    for (let py = Math.max(0, cy - ry * 2); py < Math.min(height, cy + ry * 2); py += 1) {
+      for (let px = Math.max(0, cx - rx * 2); px < Math.min(width, cx + rx * 2); px += 1) {
+        const dx = (px - cx) / rx;
+        const dy = (py - cy) / ry;
+        const d = Math.hypot(dx, dy);
+        if (d >= 1.7) continue;
+        const bowl = Math.max(0, 1 - d);
+        const rim = Math.exp(-(((d - 1.02) * 9) ** 2));
+        const rays = crater.strength > 40 ? Math.max(0, Math.cos(Math.atan2(dy, dx) * 7)) * Math.max(0, 1 - d / 1.8) : 0;
+        const p = (py * width + px) * 4;
+        const delta = -bowl * crater.strength * .28 + rim * crater.strength * .55 + rays * crater.strength * .16;
+        for (let channel = 0; channel < 3; channel += 1) color[p + channel] = Math.max(0, Math.min(255, color[p + channel] + delta));
+        putRelief(px, py, relief[p] - bowl * crater.strength + rim * crater.strength * .72);
+      }
+    }
+  }
+  const makeTexture = (data: Uint8Array, colorSpace: THREE.ColorSpace) => {
+    const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.colorSpace = colorSpace;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+    return texture;
+  };
+  return { color: makeTexture(color, THREE.SRGBColorSpace), relief: makeTexture(relief, THREE.NoColorSpace) };
 }
 
 function Moon({ scene }: { scene: number }) {
   const group = useRef<THREE.Group>(null);
-  const relief = useMemo(() => makeMoonRelief(), []);
-  useEffect(() => () => relief.dispose(), [relief]);
+  const textures = useMemo(() => makeMoonTextures(), []);
+  useEffect(() => () => { textures.color.dispose(); textures.relief.dispose(); }, [textures]);
   const { viewport } = useThree();
   const scale = Math.min(0.92, viewport.height * 0.145);
   const x = viewport.width * 0.31;
@@ -65,17 +117,22 @@ function Moon({ scene }: { scene: number }) {
     blending: THREE.AdditiveBlending,
   }), []);
   useEffect(() => () => halo.dispose(), [halo]);
+  const dragging = useRef(false);
 
   useFrame(({ clock }) => {
-    if (!group.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    group.current.rotation.y = Math.sin(clock.elapsedTime * 0.07) * 0.055;
+    if (!group.current || dragging.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    group.current.rotation.y += 0.0007;
     group.current.position.y = y + Math.sin(clock.elapsedTime * 0.16) * 0.045;
   });
 
-  return <group ref={group} position={[x, y, -2.2]} scale={scene === 5 ? scale * 0.88 : scale}>
+  return <group ref={group} position={[x, y, -2.2]} scale={scene === 5 ? scale * 0.88 : scale}
+    onPointerDown={(event) => { event.stopPropagation(); dragging.current = true; const canvas = event.nativeEvent.target; if (canvas instanceof Element) canvas.setPointerCapture(event.nativeEvent.pointerId); document.body.style.cursor = "grabbing"; }}
+    onPointerMove={(event) => { if (!dragging.current || !group.current) return; event.stopPropagation(); group.current.rotation.y += event.movementX * 0.008; group.current.rotation.x = THREE.MathUtils.clamp(group.current.rotation.x + event.movementY * 0.008, -Math.PI, Math.PI); }}
+    onPointerUp={(event) => { dragging.current = false; const canvas = event.nativeEvent.target; if (canvas instanceof Element && canvas.hasPointerCapture(event.nativeEvent.pointerId)) canvas.releasePointerCapture(event.nativeEvent.pointerId); document.body.style.cursor = ""; }}
+    onPointerCancel={() => { dragging.current = false; document.body.style.cursor = ""; }}>
     <mesh>
-      <sphereGeometry args={[1, 88, 72]} />
-      <meshStandardMaterial color="#eee4cf" roughness={0.92} metalness={0.015} bumpMap={relief} bumpScale={0.18} displacementMap={relief} displacementScale={0.025} emissive="#b89a71" emissiveIntensity={0.16} />
+      <sphereGeometry args={[1, 160, 128]} />
+      <meshStandardMaterial map={textures.color} color="#f3eee4" roughness={0.98} metalness={0} bumpMap={textures.relief} bumpScale={0.11} displacementMap={textures.relief} displacementScale={0.012} emissive="#504538" emissiveIntensity={0.035} />
     </mesh>
     <mesh scale={1.055} material={halo}>
       <sphereGeometry args={[1, 56, 40]} />
