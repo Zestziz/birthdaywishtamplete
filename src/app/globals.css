@@ -87,13 +87,15 @@
   .garden-content .wishes{gap:7px;margin-bottom:10px}
   .garden-content>.button{margin-top:52px}
 }
-.envelope-insert-copy{top:18%;gap:7px;color:#352b3c;text-shadow:none}
-.envelope-insert-copy b{font-size:clamp(17px,2vw,20px);line-height:1.15}
-.envelope-insert-copy i{font-size:clamp(15px,1.7vw,17px);line-height:1.18;color:#624d70}
+.envelope-insert-copy{top:14%;gap:5px;color:#352b3c;text-shadow:none}
+.envelope-insert-copy b,.envelope-insert-copy i{display:block;width:min(100%,165px);margin-inline:auto;white-space:normal;overflow-wrap:anywhere}
+.envelope-insert-copy b{font-size:16px;line-height:1.18}
+.envelope-insert-copy i{font-size:14px;line-height:1.2;color:#624d70}
 .envelope-insert-copy small{max-width:230px;margin-inline:auto;font-size:clamp(9px,.95vw,10px);line-height:1.15}
 @media(max-width:700px){
-  .envelope-insert-copy{top:18%;left:11%;right:11%;gap:6px}
-  .envelope-insert-copy b{font-size:clamp(15px,4.4vw,18px)}
-  .envelope-insert-copy i{font-size:clamp(14px,3.8vw,16px)}
+  .envelope-insert-copy{top:14%;left:11%;right:11%;gap:5px}
+  .envelope-insert-copy b,.envelope-insert-copy i{width:min(100%,155px)}
+  .envelope-insert-copy b{font-size:15px}
+  .envelope-insert-copy i{font-size:13px}
   .envelope-insert-copy small{max-width:210px;font-size:10px;line-height:1.15}
 }
