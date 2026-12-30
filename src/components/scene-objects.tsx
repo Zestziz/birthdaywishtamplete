@@ -140,31 +140,31 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
     { x: width * 0.34, y: -0.35, color: "#f2bfd4", scale: 0.9 },
   ];
   return <group position={[0, -height * 0.27, -0.7]}>
-    <mesh position={[-width * 0.28, 0.02, -1.5]} scale={[width * 0.43, 0.53, 0.72]}>
+    <mesh position={[-width * 0.34, -0.1, -1.55]} scale={[width * 0.29, 0.42, 0.62]}>
       <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#423652" roughness={0.96} emissive="#392a4c" emissiveIntensity={0.22} />
     </mesh>
-    <mesh position={[width * 0.3, 0.08, -1.25]} scale={[width * 0.4, 0.62, 0.78]}>
+    <mesh position={[width * 0.34, -0.04, -1.45]} scale={[width * 0.3, 0.5, 0.68]}>
       <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#30434a" roughness={0.98} emissive="#243c3d" emissiveIntensity={0.24} />
     </mesh>
-    <mesh position={[0, -0.55, -0.2]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.5, height * 0.14, 1]}>
-      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#374149" roughness={0.88} />
+    <mesh position={[0, -0.1, -0.86]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.43, height * 0.1, 1]}>
+      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#45504a" roughness={0.88} />
     </mesh>
-    <mesh position={[0, -0.47, 0.02]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.29, height * 0.075, 1]}>
-      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#68516a" roughness={0.72} emissive="#392d49" emissiveIntensity={0.28} />
+    <mesh position={[0, -0.08, -0.58]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.24, height * 0.052, 1]}>
+      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#755a70" roughness={0.72} emissive="#49314d" emissiveIntensity={0.24} />
     </mesh>
-    {[-1, 1].map((side) => <group key={side} position={[side * width * 0.36, -0.12, -0.62]}>
-      <mesh position={[0, 0.49, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.1, 1.15, 12]} /><meshStandardMaterial color="#725f59" roughness={0.82} />
+    {[-1, 1].map((side) => <group key={side} position={[side * width * 0.37, -0.2, -0.48]}>
+      <mesh position={[0, 0.39, 0]} castShadow>
+        <cylinderGeometry args={[0.045, 0.08, 0.9, 12]} /><meshStandardMaterial color="#80685b" roughness={0.82} />
       </mesh>
-      {[-0.17, 0.13, 0.39, 0.62].map((y, i) => <mesh key={y} position={[(i % 2 ? 0.2 : -0.2), y, 0.01]} rotation={[0, 0, i % 2 ? -0.32 : 0.32]}>
-        <icosahedronGeometry args={[0.34 - (i % 2) * 0.035, 1]} /><meshStandardMaterial color={side < 0 ? "#426052" : "#3b5b5a"} roughness={0.9} emissive="#263e3a" emissiveIntensity={0.18} />
+      {[-0.12, 0.1, 0.31, 0.5].map((y, i) => <mesh key={y} position={[(i % 2 ? 0.16 : -0.16), y, 0.01]} rotation={[0, 0, i % 2 ? -0.32 : 0.32]}>
+        <icosahedronGeometry args={[0.27 - (i % 2) * 0.025, 1]} /><meshStandardMaterial color={side < 0 ? "#52725e" : "#4c7069"} roughness={0.9} emissive="#304d41" emissiveIntensity={0.16} />
       </mesh>)}
     </group>)}
     <mesh position={[0, 0.04, -0.4]}>
-      <torusGeometry args={[Math.min(height * 0.48, width * 0.29), 0.055, 12, 72, Math.PI]} />
+      <torusGeometry args={[Math.min(height * 0.4, width * 0.25), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y, 0.18]} scale={flower.scale}>
+    {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y - 0.22, 0.2]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
       {[0, 1, 2, 3, 4].map((petal) => <mesh key={petal} position={[Math.cos(petal * Math.PI * 0.4) * 0.105, 0.49 + Math.sin(petal * Math.PI * 0.4) * 0.105, 0]}>
