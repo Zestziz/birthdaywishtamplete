@@ -1,207 +1,212 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { gsap } from "gsap";
 import * as THREE from "three";
 
-type MotionCanvasProps = { scene: number };
+type MotionCanvasProps = { scene: number; onReady?: () => void };
 
-const auroraVertex = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const auroraFragment = `
-  uniform float uTime;
-  uniform float uScene;
-  varying vec2 vUv;
-  void main() {
-    float motion = uTime * 0.045;
-    float lineA = 0.40 + sin(vUv.x * 5.0 + motion) * 0.055;
-    float lineB = 0.30 + sin(vUv.x * 3.2 - motion * 0.8) * 0.07;
-    float bandA = exp(-pow((vUv.y - lineA) / 0.12, 2.0));
-    float bandB = exp(-pow((vUv.y - lineB) / 0.17, 2.0));
-    float edge = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.77, 0.96, vUv.y));
-    float garden = 1.0 - smoothstep(1.6, 2.5, abs(uScene - 2.0));
-    float finale = smoothstep(4.4, 5.0, uScene);
-    vec3 lavender = vec3(0.30, 0.24, 0.49);
-    vec3 blush = vec3(0.48, 0.26, 0.43);
-    vec3 gold = vec3(0.52, 0.39, 0.19);
-    float strength = (bandA * 0.27 + bandB * 0.17) * edge;
-    strength *= mix(0.48, 1.25, max(garden, finale));
-    vec3 color = mix(lavender, blush, 0.34 + 0.20 * sin(vUv.x * 4.0 + motion));
-    color = mix(color, gold, finale * 0.58);
-    gl_FragColor = vec4(color, strength);
-  }
-`;
-
-const particleVertex = `
-  uniform float uTime;
-  uniform float uScene;
-  attribute float aSize;
-  attribute float aSpeed;
-  attribute float aPhase;
-  attribute float aTone;
-  varying float vAlpha;
-  varying float vTone;
-  void main() {
-    vec3 point = position;
-    point.y = mod(point.y + uTime * aSpeed + 1.0, 2.0) - 1.0;
-    point.x += sin(uTime * 0.11 + aPhase) * 0.018;
-    vec4 viewPosition = modelViewMatrix * vec4(point, 1.0);
-    gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aSize * (0.88 + 0.12 * sin(uTime * 0.8 + aPhase));
-    vAlpha = 0.34 + 0.48 * (0.5 + 0.5 * sin(uTime * 0.46 + aPhase));
-    vTone = clamp(aTone + smoothstep(4.4, 5.0, uScene) * 0.35, 0.0, 1.0);
-  }
-`;
-
-const particleFragment = `
-  varying float vAlpha;
-  varying float vTone;
-  void main() {
-    float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    float halo = exp(-d * 4.8) * 0.58;
-    float core = 1.0 - smoothstep(0.04, 0.34, d);
-    vec3 lavender = vec3(0.70, 0.60, 0.91);
-    vec3 gold = vec3(1.0, 0.82, 0.48);
-    vec3 color = mix(lavender, gold, vTone);
-    gl_FragColor = vec4(color, (halo + core * 0.56) * vAlpha);
-  }
-`;
-
-export default function MotionCanvas({ scene }: MotionCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef(scene);
-
-  useEffect(() => { sceneRef.current = scene; }, [scene]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "low-power" });
-    } catch {
-      return;
-    }
-
-    const host = canvas.parentElement;
-    if (!host) { renderer.dispose(); return; }
-
-    const scene3d = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4);
-    camera.position.z = 1;
-    renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-
-    const aurora = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uScene: { value: sceneRef.current } },
-      vertexShader: auroraVertex,
-      fragmentShader: auroraFragment,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const auroraPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aurora);
-    auroraPlane.position.z = -0.35;
-    scene3d.add(auroraPlane);
-
-    const count = 420;
-    const normalizedX = new Float32Array(count);
-    const positions = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
-    const speeds = new Float32Array(count);
-    const phases = new Float32Array(count);
-    const tones = new Float32Array(count);
-    let seed = 1729;
-    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < count; i += 1) {
-      normalizedX[i] = random() * 2 - 1;
-      positions[i * 3 + 1] = random() * 2 - 1;
-      positions[i * 3 + 2] = random() * 0.16;
-      sizes[i] = 1.05 + random() * 3.0;
-      speeds[i] = 0.004 + random() * 0.012;
-      phases[i] = random() * Math.PI * 2;
-      tones[i] = random();
-    }
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute("aSpeed", new THREE.BufferAttribute(speeds, 1));
-    geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
-    geometry.setAttribute("aTone", new THREE.BufferAttribute(tones, 1));
-    const particles = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uScene: { value: sceneRef.current } },
-      vertexShader: particleVertex,
-      fragmentShader: particleFragment,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    scene3d.add(new THREE.Points(geometry, particles));
-
-    const resize = () => {
-      const width = Math.max(1, host.clientWidth);
-      const height = Math.max(1, host.clientHeight);
-      const aspect = width / height;
-      camera.left = -aspect;
-      camera.right = aspect;
-      camera.top = 1;
-      camera.bottom = -1;
-      camera.updateProjectionMatrix();
-      auroraPlane.scale.x = aspect;
-      for (let i = 0; i < count; i += 1) positions[i * 3] = normalizedX[i] * aspect;
-      geometry.attributes.position.needsUpdate = true;
-      renderer.setSize(width, height, false);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
-    resize();
-
-    let pointerX = 0;
-    let pointerY = 0;
-    const onPointerMove = (event: PointerEvent) => {
-      pointerX = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      pointerY = (event.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-    };
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let lastRender = 0;
-    const render = (now: number) => {
-      if (!reducedMotion) frame = window.requestAnimationFrame(render);
-      if (!reducedMotion && now - lastRender < 33) return;
-      lastRender = now;
-      const time = reducedMotion ? 0 : now * 0.001;
-      aurora.uniforms.uTime.value = time;
-      particles.uniforms.uTime.value = time;
-      aurora.uniforms.uScene.value = sceneRef.current;
-      particles.uniforms.uScene.value = sceneRef.current;
-      if (!reducedMotion) {
-        camera.position.x += (pointerX * 0.025 - camera.position.x) * 0.035;
-        camera.position.y += (-pointerY * 0.018 - camera.position.y) * 0.035;
+function makeMoonRelief() {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  let seed = 407;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const craters = Array.from({ length: 58 }, () => ({ u: random(), v: random(), radius: 0.006 + random() * 0.025, depth: 12 + random() * 34 }));
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const v = y / size;
+      let relief = 128 + Math.sin(u * 42 + Math.sin(v * 19)) * 5 + Math.cos(v * 51) * 4;
+      for (const crater of craters) {
+        const dx = Math.min(Math.abs(u - crater.u), 1 - Math.abs(u - crater.u)) * Math.cos((v - crater.v) * Math.PI);
+        const dy = v - crater.v;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const radius = crater.radius;
+        if (distance < radius * 1.45) {
+          const bowl = Math.max(0, 1 - distance / radius);
+          const rim = Math.exp(-Math.pow((distance / radius - 1.03) * 11, 2));
+          relief -= bowl * crater.depth * 0.46;
+          relief += rim * crater.depth * 0.25;
+        }
       }
-      renderer.render(scene3d, camera);
-    };
-    frame = window.requestAnimationFrame(render);
+      const index = (y * size + x) * 4;
+      data[index] = data[index + 1] = data[index + 2] = Math.max(70, Math.min(190, relief));
+      data[index + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
 
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("pointermove", onPointerMove);
-      geometry.dispose();
-      particles.dispose();
-      (auroraPlane.geometry as THREE.BufferGeometry).dispose();
-      aurora.dispose();
-      renderer.dispose();
+function Moon({ scene }: { scene: number }) {
+  const group = useRef<THREE.Group>(null);
+  const relief = useMemo(() => makeMoonRelief(), []);
+  useEffect(() => () => relief.dispose(), [relief]);
+  const { viewport } = useThree();
+  const scale = Math.min(0.92, viewport.height * 0.145);
+  const x = viewport.width * 0.31;
+  const y = viewport.height * 0.24;
+
+  useFrame(({ clock }) => {
+    if (!group.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    group.current.rotation.y = Math.sin(clock.elapsedTime * 0.07) * 0.055;
+    group.current.position.y = y + Math.sin(clock.elapsedTime * 0.16) * 0.045;
+  });
+
+  return <group ref={group} position={[x, y, -2.2]} scale={scene === 5 ? scale * 0.88 : scale}>
+    <mesh>
+      <sphereGeometry args={[1, 48, 40]} />
+      <meshStandardMaterial color="#e6dbc2" roughness={0.97} bumpMap={relief} bumpScale={0.13} emissive="#78654c" emissiveIntensity={0.22} />
+    </mesh>
+    <mesh scale={1.055}>
+      <sphereGeometry args={[1, 32, 24]} />
+      <meshBasicMaterial color="#ead6ac" transparent opacity={0.055} side={THREE.BackSide} depthWrite={false} />
+    </mesh>
+  </group>;
+}
+
+function StarField() {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const { viewport } = useThree();
+  const reducedMotion = useThree((state) => state.frameloop === "demand");
+  const stars = useMemo(() => {
+    const sample = (index: number, channel: number) => {
+      const raw = Math.sin((index + 1) * 12.9898 + channel * 78.233) * 43758.5453;
+      return raw - Math.floor(raw);
     };
+    return Array.from({ length: 280 }, (_, i) => ({ x: sample(i, 1), y: sample(i, 2), z: sample(i, 3), size: i % 23 === 0 ? 0.024 : 0.0035 + sample(i, 4) * 0.011, speed: 0.003 + sample(i, 5) * 0.006, phase: sample(i, 6) * Math.PI * 2 }));
   }, []);
 
-  return <canvas ref={canvasRef} className="motion-canvas" aria-hidden="true" />;
+  useFrame(({ clock }) => {
+    if (!mesh.current) return;
+    const time = reducedMotion ? 0 : clock.elapsedTime;
+    stars.forEach((star, i) => {
+      const x = (star.x - 0.5) * viewport.width;
+      const y = ((star.y + time * star.speed) % 1 - 0.5) * viewport.height;
+      dummy.position.set(x, y, -1.2 - star.z * 5.4);
+      const pulse = 0.72 + 0.28 * Math.sin(time * 0.7 + star.phase);
+      dummy.scale.setScalar(star.size * pulse);
+      dummy.updateMatrix();
+      mesh.current!.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return <instancedMesh ref={mesh} args={[undefined, undefined, stars.length]} frustumCulled={false}>
+    <sphereGeometry args={[1, 5, 4]} />
+    <meshBasicMaterial color="#f9e8c7" transparent opacity={0.78} depthWrite={false} toneMapped={false} />
+  </instancedMesh>;
+}
+
+function Aurora() {
+  const material = useRef<THREE.ShaderMaterial>(null);
+  const reducedMotion = useThree((state) => state.frameloop === "demand");
+  useFrame(({ clock }) => {
+    if (material.current && !reducedMotion) {
+      material.current.uniforms.uTime.value = clock.elapsedTime;
+    }
+  });
+  const shader = useMemo(() => ({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `uniform float uTime; varying vec2 vUv; void main(){float flow=uTime*.035;float a=.39+sin(vUv.x*4.2+flow)*.07;float b=.29+sin(vUv.x*2.8-flow*.7)*.085;float g=exp(-pow((vUv.y-a)/.14,2.0))*.19+exp(-pow((vUv.y-b)/.18,2.0))*.12;float edge=smoothstep(0.0,.18,vUv.y)*(1.0-smoothstep(.76,.95,vUv.y));vec3 lavender=vec3(.24,.19,.42);vec3 blush=vec3(.40,.22,.36);gl_FragColor=vec4(mix(lavender,blush,.35+.2*sin(vUv.x*3.0+flow)),g*edge);}`,
+  }), []);
+  return <mesh position={[0, 0, -7]}>
+    <planeGeometry args={[26, 16]} />
+    <shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+  </mesh>;
+}
+
+function CameraChoreography({ scene }: { scene: number }) {
+  const { camera, invalidate } = useThree();
+  useEffect(() => {
+    const positions = [[0, 0, 8.2], [0.18, -0.12, 7.7], [-0.12, 0.22, 8.8], [0, -0.12, 7.3], [0.1, 0.05, 8.1], [0, 0.18, 8.7]];
+    const target = positions[scene] ?? positions[0];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      camera.position.set(target[0], target[1], target[2]);
+      camera.lookAt(0, 0, -0.8);
+      invalidate();
+      return;
+    }
+    const tween = gsap.to(camera.position, {
+      x: target[0], y: target[1], z: target[2], duration: scene === 5 ? 1.9 : 1.3,
+      ease: "power3.inOut", onUpdate: () => { camera.lookAt(0, 0, -0.8); invalidate(); },
+    });
+    return () => { tween.kill(); };
+  }, [camera, invalidate, scene]);
+  return null;
+}
+
+function SceneAtmosphere({ scene }: { scene: number }) {
+  const { viewport, pointer } = useThree();
+  const parallax = useRef<THREE.Group>(null);
+  const reducedMotion = useThree((state) => state.frameloop === "demand");
+  useFrame((_, delta) => {
+    if (!parallax.current || reducedMotion) return;
+    const factor = Math.min(delta * 0.55, 0.04);
+    parallax.current.position.x += (pointer.x * 0.12 - parallax.current.position.x) * factor;
+    parallax.current.position.y += (pointer.y * 0.07 - parallax.current.position.y) * factor;
+  });
+  return <group ref={parallax}>
+    <Aurora />
+    <StarField />
+    {(scene === 0 || scene === 5) && <Moon scene={scene} />}
+    {scene === 2 && <DistantGarden width={viewport.width} height={viewport.height} />}
+  </group>;
+}
+
+function DistantGarden({ width, height }: { width: number; height: number }) {
+  return <group position={[0, -height * 0.29, -0.9]}>
+    <mesh position={[-width * 0.26, -0.22, -1.7]} scale={[width * 0.44, 0.56, 0.65]}>
+      <sphereGeometry args={[1, 24, 12]} /><meshStandardMaterial color="#34324b" roughness={1} />
+    </mesh>
+    <mesh position={[width * 0.29, -0.18, -1.4]} scale={[width * 0.48, 0.64, 0.78]}>
+      <sphereGeometry args={[1, 24, 12]} /><meshStandardMaterial color="#2b3047" roughness={1} />
+    </mesh>
+    <mesh position={[0, -0.54, -0.25]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.52, height * 0.22, 1]}>
+      <circleGeometry args={[1, 48]} /><meshStandardMaterial color="#25283f" roughness={0.96} />
+    </mesh>
+    <mesh position={[width * 0.02, -0.5, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[Math.min(height * 0.55, width * 0.32), 0.045, 10, 56, Math.PI]} />
+      <meshStandardMaterial color="#9a7d68" roughness={0.58} metalness={0.18} />
+    </mesh>
+  </group>;
+}
+
+export default function MotionCanvas({ scene, onReady }: MotionCanvasProps) {
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return <Canvas
+    className="motion-canvas"
+    style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+    camera={{ position: [0, 0, 8.2], fov: 38, near: 0.1, far: 50 }}
+    dpr={[1, 1.4]}
+    frameloop={reducedMotion ? "demand" : "always"}
+    gl={{ alpha: true, antialias: false, powerPreference: "low-power", stencil: false }}
+    fallback={<span aria-hidden="true" />}
+    onCreated={onReady ? () => onReady() : undefined}
+  >
+    <ambientLight intensity={0.72} color="#c7bce2" />
+    <hemisphereLight args={["#d1c8df", "#42364c", 0.9]} />
+    <directionalLight position={[-3.4, 5.2, 4.5]} color="#f4dfbb" intensity={1.7} />
+    <pointLight position={[3.1, 1.5, -1.5]} color="#f5d994" intensity={2.0} distance={6} decay={2} />
+    <CameraChoreography scene={scene} />
+    <SceneAtmosphere scene={scene} />
+  </Canvas>;
 }
