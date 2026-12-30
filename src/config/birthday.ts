@@ -13,7 +13,7 @@ export const birthday: BirthdayConfig = {
   messages: {
     opening: "Somewhere in this little universe, a special day is waiting...",
     garden: ["May today bring a little extra sparkle.", "May laughter find you wherever you go.", "May your dreams keep growing, one bright day at a time."],
-    letter: "Dear Tanha,\n\nToday is a special day, and I hope your life is always filled with happiness, laughter, beautiful memories and countless little reasons to smile.\n\nKeep being your wonderful self. May every dream you carry find its way into reality.\n\nWishing you a lifetime of magic, love and happiness.\n\nHappy Birthday!",
+    letter: "Dear Tanha,\n\nHappy 14th birthday, little sis! I hope your year brings lots of laughter, fun surprises, and bright new dreams.\n\nKeep being your lovely, wonderful self. I’m always cheering you on and wishing you every happiness.\n\nHave the happiest birthday!",
     finale: "May your little world always be filled with magic.",
   },
   audio: { src: "/audio/dreamy-instrumental.wav", label: "Dreamy instrumental" },
