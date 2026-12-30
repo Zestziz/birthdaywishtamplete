@@ -3,6 +3,7 @@ export type BirthdayConfig = {
   experienceTitle: string;
   theme: { midnight: string; lavender: string; blush: string; gold: string };
   messages: { opening: string; garden: string[]; letter: string; finale: string };
+  videos: { src: string; title: string }[];
   audio: { src: string; label: string };
 };
 
@@ -16,5 +17,10 @@ export const birthday: BirthdayConfig = {
     letter: "Dear Tanha,\n\nHappy 14th birthday, little sis! I hope your year brings lots of laughter, fun surprises, and bright new dreams.\n\nKeep being your lovely, wonderful self. I’m always cheering you on and wishing you every happiness.\n\nHave the happiest birthday!",
     finale: "May your little world always be filled with magic.",
   },
+  videos: [
+    { src: "/videos/birthday-clip-01.mp4", title: "A little hello" },
+    { src: "/videos/birthday-clip-02.mp4", title: "A little sparkle" },
+    { src: "/videos/birthday-clip-03.mp4", title: "Just for you" },
+  ],
   audio: { src: "/audio/dreamy-instrumental.wav", label: "Dreamy instrumental" },
 };

@@ -125,7 +125,7 @@ function Moon({ scene }: { scene: number }) {
     group.current.position.y = y + Math.sin(clock.elapsedTime * 0.16) * 0.045;
   });
 
-  return <group ref={group} position={[x, y, -2.2]} scale={scene === 5 ? scale * 0.88 : scale}
+  return <group ref={group} position={[x, y, -2.2]} scale={scene === 6 ? scale * 0.88 : scale}
     onPointerDown={(event) => { event.stopPropagation(); dragging.current = true; const canvas = event.nativeEvent.target; if (canvas instanceof Element) canvas.setPointerCapture(event.nativeEvent.pointerId); document.body.style.cursor = "grabbing"; }}
     onPointerMove={(event) => { if (!dragging.current || !group.current) return; event.stopPropagation(); group.current.rotation.y += event.movementX * 0.008; group.current.rotation.x = THREE.MathUtils.clamp(group.current.rotation.x + event.movementY * 0.008, -Math.PI, Math.PI); }}
     onPointerUp={(event) => { dragging.current = false; const canvas = event.nativeEvent.target; if (canvas instanceof Element && canvas.hasPointerCapture(event.nativeEvent.pointerId)) canvas.releasePointerCapture(event.nativeEvent.pointerId); document.body.style.cursor = ""; }}
@@ -203,7 +203,7 @@ function Aurora() {
 function CameraChoreography({ scene }: { scene: number }) {
   const { camera, invalidate } = useThree();
   useEffect(() => {
-    const positions = [[0, 0, 8.2], [0.18, -0.12, 7.7], [-0.12, 0.22, 8.8], [0, -0.12, 7.3], [0.1, 0.05, 8.1], [0, 0.18, 8.7]];
+    const positions = [[0, 0, 8.2], [0.18, -0.12, 7.7], [-0.12, 0.22, 8.8], [0, -0.12, 7.3], [0.1, 0.05, 8.1], [0, 0, 8.2], [0, 0.18, 8.7]];
     const target = positions[scene] ?? positions[0];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       camera.position.set(target[0], target[1], target[2]);
@@ -212,7 +212,7 @@ function CameraChoreography({ scene }: { scene: number }) {
       return;
     }
     const tween = gsap.to(camera.position, {
-      x: target[0], y: target[1], z: target[2], duration: scene === 5 ? 1.9 : 1.3,
+      x: target[0], y: target[1], z: target[2], duration: scene === 6 ? 1.9 : 1.3,
       ease: "power3.inOut", onUpdate: () => { camera.lookAt(0, 0, -0.8); invalidate(); },
     });
     return () => { tween.kill(); };
@@ -232,7 +232,7 @@ function SceneAtmosphere({ scene, invitationOpen, extinguished }: { scene: numbe
   });
   return <group ref={parallax}>
     <Aurora />
-    <StarField animated={scene === 0 || scene === 5} />
+    <StarField animated={scene === 0 || scene === 5 || scene === 6} />
     <Moon scene={scene} />
     {scene === 1 && <Envelope3D opened={invitationOpen} />}
     {scene === 3 && <BirthdayCake3D extinguished={extinguished} scale={Math.max(0.62, Math.min(0.88, viewport.width * 0.09))} />}
