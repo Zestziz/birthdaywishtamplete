@@ -29,7 +29,7 @@ export function Envelope3D({ opened }: { opened: boolean }) {
       group.current.rotation.y = Math.sin(state.pointer.x * 0.16) * 0.055;
     }
     if (flap.current) {
-      const target = opened ? -Math.PI * 0.9 : 0;
+      const target = opened ? Math.PI * 0.9 : 0;
       flap.current.rotation.x = reducedMotion ? target : THREE.MathUtils.damp(flap.current.rotation.x, target, 3.6, delta);
     }
     if (insert.current) {
