@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -132,6 +132,41 @@ export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
   </group>;
 }
 
+function GardenGrass({ width, height }: { width: number; height: number }) {
+  const blades = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const seeds = useMemo(() => Array.from({ length: 300 }, (_, i) => {
+    const hash = (n: number) => {
+      const value = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453;
+      return value - Math.floor(value);
+    };
+    let x = (hash(1) - 0.5) * width * 0.82;
+    if (Math.abs(x) < width * 0.17) x += x < 0 ? -width * 0.17 : width * 0.17;
+    const depth = (hash(2) - 0.5) * height * 0.18;
+    return { x, z: -0.86 + depth, lean: (hash(3) - 0.5) * 0.5, scale: 0.55 + hash(4) * 0.8, tint: hash(5) };
+  }), [height, width]);
+
+  useLayoutEffect(() => {
+    if (!blades.current) return;
+    seeds.forEach((blade, index) => {
+      dummy.position.set(blade.x, -0.015, blade.z);
+      dummy.rotation.set(0, 0, blade.lean);
+      dummy.scale.set(blade.scale, blade.scale, blade.scale);
+      dummy.updateMatrix();
+      blades.current!.setMatrixAt(index, dummy.matrix);
+      const color = new THREE.Color(blade.tint > 0.82 ? "#b195c4" : blade.tint > 0.56 ? "#8da781" : "#668970");
+      blades.current!.setColorAt(index, color);
+    });
+    blades.current.instanceMatrix.needsUpdate = true;
+    if (blades.current.instanceColor) blades.current.instanceColor.needsUpdate = true;
+  }, [dummy, seeds]);
+
+  return <instancedMesh ref={blades} args={[undefined, undefined, seeds.length]}>
+    <coneGeometry args={[0.025, 0.19, 4]} />
+    <meshStandardMaterial color="#fff" roughness={0.82} />
+  </instancedMesh>;
+}
+
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
     { x: -width * 0.33, y: -0.36, color: "#f2bfd4", scale: 0.82 },
@@ -152,6 +187,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
     <mesh position={[0, -0.08, -0.58]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.24, height * 0.052, 1]}>
       <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#755a70" roughness={0.72} emissive="#49314d" emissiveIntensity={0.24} />
     </mesh>
+    <GardenGrass width={width} height={height} />
     {[-1, 1].map((side) => <group key={side} position={[side * width * 0.37, -0.2, -0.48]}>
       <mesh position={[0, 0.39, 0]} castShadow>
         <cylinderGeometry args={[0.045, 0.08, 0.9, 12]} /><meshStandardMaterial color="#80685b" roughness={0.82} />
@@ -164,7 +200,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       <torusGeometry args={[Math.min(height * 0.4, width * 0.25), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y - 0.22, 0.2]} scale={flower.scale}>
+    {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y + 0.19, 0.16]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
       {[0, 1, 2, 3, 4].map((petal) => <mesh key={petal} position={[Math.cos(petal * Math.PI * 0.4) * 0.105, 0.49 + Math.sin(petal * Math.PI * 0.4) * 0.105, 0]}>
