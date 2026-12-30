@@ -104,7 +104,7 @@ function Moon({ scene }: { scene: number }) {
   const textures = useMemo(() => makeMoonTextures(), []);
   useEffect(() => () => { textures.color.dispose(); textures.relief.dispose(); }, [textures]);
   const { viewport } = useThree();
-  const scale = Math.min(0.78, viewport.width * 0.07, viewport.height * 0.1);
+  const scale = Math.min(0.9, viewport.width * 0.095, viewport.height * 0.1);
   const x = viewport.width * 0.31;
   const y = viewport.height * 0.24;
   const halo = useMemo(() => new THREE.ShaderMaterial({

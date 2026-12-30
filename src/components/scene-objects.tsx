@@ -82,16 +82,26 @@ export function Envelope3D({ opened }: { opened: boolean }) {
 
 export function BirthdayCake3D({ extinguished, scale }: { extinguished: boolean[]; scale: number }) {
   const flames = useRef<Array<THREE.Group | null>>([]);
+  const flameLights = useRef<Array<THREE.PointLight | null>>([]);
+  const extinguishedAt = useRef<Array<number | null>>([]);
   const group = useRef<THREE.Group>(null);
   const reducedMotion = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useFrame((state) => {
     if (group.current && !reducedMotion) group.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.18) * 0.035;
     flames.current.forEach((flame, i) => {
       if (!flame) return;
-      flame.visible = !extinguished[i];
-      if (!reducedMotion) {
-        const pulse = 0.92 + 0.08 * Math.sin(state.clock.elapsedTime * 7 + i * 2.1);
-        flame.scale.set(pulse, 0.88 + (pulse - 0.92) * 0.6, pulse);
+      if (extinguished[i]) {
+        if (extinguishedAt.current[i] == null) extinguishedAt.current[i] = state.clock.elapsedTime;
+        const progress = reducedMotion ? 1 : THREE.MathUtils.clamp((state.clock.elapsedTime - extinguishedAt.current[i]!) / 0.42, 0, 1);
+        flame.scale.setScalar(Math.max(0.001, 1 - progress));
+        flame.visible = progress < 1;
+        if (flameLights.current[i]) flameLights.current[i]!.intensity = 0.7 * (1 - progress);
+      } else {
+        extinguishedAt.current[i] = null;
+        flame.visible = true;
+        const pulse = reducedMotion ? 1 : 0.94 + 0.06 * Math.sin(state.clock.elapsedTime * 7 + i * 2.1);
+        flame.scale.set(pulse, pulse * 1.08, pulse);
+        if (flameLights.current[i]) flameLights.current[i]!.intensity = 0.7;
       }
     });
   });
@@ -116,12 +126,21 @@ export function BirthdayCake3D({ extinguished, scale }: { extinguished: boolean[
       <cylinderGeometry args={[0.76, 0.76, 0.12, 56]} />
       <meshStandardMaterial color="#fff0dc" roughness={0.32} />
     </mesh>
+    <mesh position={[0, 0.17, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[0.71, 0.035, 8, 56]} /><meshStandardMaterial color="#fff7e8" roughness={0.32} />
+    </mesh>
+    {Array.from({ length: 9 }, (_, i) => {
+      const angle = (i / 9) * Math.PI * 2;
+      return <mesh key={`icing-${i}`} position={[Math.cos(angle) * 0.69, i % 2 ? 0.08 : 0.11, Math.sin(angle) * 0.69]}>
+        <sphereGeometry args={[0.065, 10, 8]} /><meshStandardMaterial color="#fff0dc" roughness={0.32} />
+      </mesh>;
+    })}
     {[-0.3, 0.3].map((x) => <mesh key={`cream-${x}`} position={[x, 0.18, 0.28]} scale={[1, 0.72, 1]}>
       <sphereGeometry args={[0.095, 14, 10]} /><meshStandardMaterial color="#fff0dc" roughness={0.3} />
     </mesh>)}
     {Array.from({ length: 12 }, (_, i) => {
       const angle = (i / 12) * Math.PI * 2;
-      return <mesh key={`berry-${i}`} position={[Math.cos(angle) * 0.73, -0.2, Math.sin(angle) * 0.73]}>
+      return <mesh key={`berry-${i}`} position={[Math.cos(angle) * 0.52, 0.235, Math.sin(angle) * 0.52]}>
         <sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color={i % 3 === 0 ? "#f5d994" : "#f2bfd4"} roughness={0.38} />
       </mesh>;
     })}
@@ -131,11 +150,15 @@ export function BirthdayCake3D({ extinguished, scale }: { extinguished: boolean[
         <meshStandardMaterial color={i === 1 ? "#d9c08a" : "#ece1c7"} roughness={0.34} metalness={0.16} />
       </mesh>
       <group ref={(node) => { flames.current[i] = node; }} position={[0, 0.28, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.075, 14, 12]} />
-          <meshBasicMaterial color="#fff0ad" toneMapped={false} />
+        <mesh position={[0, 0.045, 0]}>
+          <coneGeometry args={[0.065, 0.17, 12]} />
+          <meshBasicMaterial color="#ffb84f" toneMapped={false} />
         </mesh>
-        <pointLight color="#f5c67b" intensity={0.7} distance={1.3} decay={2} />
+        <mesh position={[0, 0.015, 0.008]}>
+          <sphereGeometry args={[0.038, 12, 10]} />
+          <meshBasicMaterial color="#fff2b5" toneMapped={false} />
+        </mesh>
+        <pointLight ref={(node) => { flameLights.current[i] = node; }} color="#f5c67b" intensity={0.7} distance={1.3} decay={2} />
       </group>
     </group>)}
   </group>;
