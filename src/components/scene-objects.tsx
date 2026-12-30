@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -171,55 +171,6 @@ function GardenGrass({ width, height }: { width: number; height: number }) {
   </instancedMesh>;
 }
 
-function GardenWaterfall({ x }: { x: number }) {
-  const material = useRef<THREE.ShaderMaterial>(null);
-  const rockTexture = useMemo(() => {
-    const size = 128;
-    const data = new Uint8Array(size * size * 4);
-    for (let y = 0; y < size; y += 1) {
-      for (let x = 0; x < size; x += 1) {
-        const i = (y * size + x) * 4;
-        const speckle = Math.sin(x * 1.71 + y * 0.37) * Math.sin(y * 1.19 - x * 0.51) * 8;
-        const grain = Math.sin(x * 0.17) * 7 + Math.cos(y * 0.14) * 6 + speckle;
-        const vein = Math.max(0, Math.sin(y * 0.32 + Math.sin(x * 0.055) * 1.8)) * 5;
-        data[i] = 86 + grain + vein;
-        data[i + 1] = 79 + grain + vein * 0.8;
-        data[i + 2] = 91 + grain + vein * 1.2;
-        data[i + 3] = 255;
-      }
-    }
-    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(1.4, 1.8);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.needsUpdate = true;
-    return texture;
-  }, []);
-  const shader = useMemo(() => ({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: "uniform float uTime; varying vec2 vUv; void main(){vUv=uv;vec3 p=position;p.x+=sin(uv.y*5.0+uTime*0.7)*0.055+sin(uv.y*12.0-uTime*0.45)*0.018;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}",
-    fragmentShader: "uniform float uTime; varying vec2 vUv; void main(){float stream=sin(vUv.x*34.0+sin(vUv.y*7.0-uTime*2.7))*0.5+0.5;float edge=smoothstep(0.0,0.12,vUv.x)*(1.0-smoothstep(0.88,1.0,vUv.x));float alpha=(0.8+stream*0.16)*edge*smoothstep(0.0,0.035,vUv.y);vec3 water=mix(vec3(0.08,0.63,0.77),vec3(0.88,0.99,1.0),stream*0.8);gl_FragColor=vec4(water,alpha);}",
-  }), []);
-  useEffect(() => () => { material.current?.dispose(); rockTexture.dispose(); }, [rockTexture]);
-  useFrame(({ clock }) => { if (material.current) material.current.uniforms.uTime.value = clock.elapsedTime; });
-  return <group position={[x, -0.05, -0.86]}>
-    <mesh position={[0, 0.62, -0.5]} scale={[1.06, 1.05, 0.52]}><icosahedronGeometry args={[1, 2]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.055} color="#aaa5b1" roughness={0.97} /></mesh>
-    <mesh position={[-0.94, 0.5, -0.55]} scale={[0.65, 0.9, 0.48]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#9995a4" roughness={0.98} /></mesh>
-    <mesh position={[0.96, 0.52, -0.56]} scale={[0.68, 0.92, 0.5]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#a39eac" roughness={0.98} /></mesh>
-    <mesh position={[0, 1.17, -0.44]} rotation={[0.04, 0.02, -0.015]}><boxGeometry args={[2.05, 0.26, 0.62, 5, 2, 2]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.045} color="#b4b0ba" roughness={0.96} /></mesh>
-    <mesh position={[0, 0.54, 0.04]}><planeGeometry args={[1.22, 1.48, 4, 20]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
-    {[-0.36, 0.28].map((offset) => <mesh key={offset} position={[offset, 0.5, 0.055]}><planeGeometry args={[0.045, 1.28, 1, 8]} /><meshBasicMaterial color="#e4ffff" transparent opacity={0.68} depthWrite={false} /></mesh>)}
-    {[-0.76, 0.72].map((offset, i) => <mesh key={`moss-${offset}`} position={[offset, 0.3 + i * 0.08, -0.02]} scale={[0.34, 0.14, 0.1]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={i ? "#648368" : "#78916d"} roughness={0.96} /></mesh>)}
-    <mesh position={[0, -0.18, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.82, 0.36, 1]}>
-      <circleGeometry args={[1, 48]} /><meshStandardMaterial color="#82dce0" emissive="#3ea9b5" emissiveIntensity={0.5} transparent opacity={0.76} roughness={0.24} />
-    </mesh>
-    {[0.3, 0.53].map((radius, i) => <mesh key={`ripple-${radius}`} position={[0, -0.155 + i * 0.005, 0.16]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.35, 0.48, 1]}>
-      <torusGeometry args={[radius, 0.012, 6, 48]} /><meshBasicMaterial color="#c8ffff" transparent opacity={0.55 - i * 0.15} depthWrite={false} />
-    </mesh>)}
-    <pointLight position={[0, 0.2, 0.22]} color="#8ce7e8" intensity={1} distance={3.2} decay={2} />
-  </group>;
-}
-
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
     { x: -width * 0.35, color: "#eaa1c4", scale: 0.9, kind: "rose" },
@@ -232,19 +183,30 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
     { x: width * 0.27, color: "#d6b9ef", scale: 0.58, kind: "tulip" },
     { x: width * 0.31, color: "#f3d37d", scale: 0.66, kind: "tulip" },
     { x: width * 0.35, color: "#eaa1c4", scale: 0.92, kind: "rose" },
+    { x: -width * 0.12, color: "#eaa1c4", scale: 0.72, kind: "rose" },
+    { x: -width * 0.075, color: "#f3d37d", scale: 0.55, kind: "tulip" },
+    { x: width * 0.075, color: "#d6b9ef", scale: 0.55, kind: "tulip" },
+    { x: width * 0.12, color: "#f2bfd4", scale: 0.72, kind: "rose" },
   ];
   const trees = [
     { x: -width * 0.33, scale: 1.12 }, { x: -width * 0.24, scale: 0.72 },
     { x: width * 0.24, scale: 0.72 }, { x: width * 0.33, scale: 1.12 },
   ];
+  const steppingStones = [-1.55, -1.28, -1.01, -0.74, -0.47, -0.2].map((z, i) => {
+    const x = (i % 2 ? 1 : -1) * (i % 3 === 0 ? 0.16 : 0.08);
+    const radiusX = width * 0.38;
+    const radiusZ = height * 0.16;
+    const y = -0.42 + 0.32 * Math.sqrt(Math.max(0.08, 1 - (x / radiusX) ** 2 - ((z + 0.82) / radiusZ) ** 2));
+    return { x, y, z, scale: 0.85 + (i % 3) * 0.12 };
+  });
   return <group position={[0, -height * 0.27, -0.7]}>
     <mesh position={[0, -0.42, -0.82]} scale={[width * 0.38, 0.32, height * 0.16]}>
       <sphereGeometry args={[1, 48, 24]} /><meshStandardMaterial color="#465346" roughness={0.94} emissive="#283b32" emissiveIntensity={0.16} />
     </mesh>
-    <mesh position={[0, -0.075, -0.32]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.21, height * 0.028, 1]}>
-      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#735b6c" roughness={0.75} emissive="#49314d" emissiveIntensity={0.18} />
-    </mesh>
     <GardenGrass width={width} height={height} />
+    {steppingStones.map((stone, i) => <mesh key={`stone-${i}`} position={[stone.x, stone.y + 0.04, stone.z]} scale={[stone.scale * 0.22, 0.07, stone.scale * 0.14]}>
+      <dodecahedronGeometry args={[1, 0]} /><meshStandardMaterial color={i % 2 ? "#b9a9a0" : "#938c91"} roughness={0.86} />
+    </mesh>)}
     {trees.map((tree, i) => <group key={`tree-${i}`} position={[tree.x, -0.29, -0.68]} scale={tree.scale}>
       <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.055, 0.09, 0.9, 10]} /><meshStandardMaterial color="#806653" roughness={0.85} /></mesh>
       <mesh position={[0, 1.12, 0]}><coneGeometry args={[0.46, 0.92, 9]} /><meshStandardMaterial color="#416653" roughness={0.9} emissive="#284537" emissiveIntensity={0.14} /></mesh>
@@ -255,8 +217,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       <torusGeometry args={[Math.min(height * 0.52, width * 0.29), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    <GardenWaterfall x={0} />
-    {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.31, -0.48]} scale={flower.scale}>
+    {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.3, Math.abs(flower.x) < width * 0.15 ? 0.08 : -0.48]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
       {flower.kind === "rose" ? <>
