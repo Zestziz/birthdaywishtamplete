@@ -105,7 +105,7 @@ export function BirthdayCake3D({ extinguished, scale }: { extinguished: boolean[
       }
     });
   });
-  return <group ref={group} position={[0, -1.05, 0.4]} scale={scale}>
+  return <group ref={group} position={[0, -1.12, 0.4]} scale={scale}>
     <mesh position={[0, -0.84, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[1.03, 1.08, 0.2, 64]} />
       <meshStandardMaterial color="#88768d" metalness={0.56} roughness={0.32} />

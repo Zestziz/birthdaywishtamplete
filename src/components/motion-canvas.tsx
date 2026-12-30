@@ -235,7 +235,7 @@ function SceneAtmosphere({ scene, invitationOpen, extinguished }: { scene: numbe
     <StarField animated={scene === 0 || scene === 5} />
     <Moon scene={scene} />
     {scene === 1 && <Envelope3D opened={invitationOpen} />}
-    {scene === 3 && <BirthdayCake3D extinguished={extinguished} scale={Math.max(0.72, Math.min(0.88, viewport.width * 0.105))} />}
+    {scene === 3 && <BirthdayCake3D extinguished={extinguished} scale={Math.max(0.62, Math.min(0.88, viewport.width * 0.09))} />}
     {scene === 2 && <GardenEnvironment width={viewport.width} height={viewport.height} />}
   </group>;
 }

@@ -81,3 +81,4 @@
   .blow-button{margin-top:16px;padding:10px 18px;font-size:16px}
   .celebration-3d .blow-button{margin-top:16px}
 }
+@media(max-width:700px){.celebration-done>.button{margin-top:26px}}
