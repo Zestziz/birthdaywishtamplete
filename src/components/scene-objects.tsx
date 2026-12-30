@@ -231,7 +231,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
     const y = -0.42 + 0.32 * Math.sqrt(Math.max(0.08, 1 - (x / radiusX) ** 2 - ((z + 0.82) / radiusZ) ** 2));
     return { x, y, z, scale: 0.85 + (i % 3) * 0.12 };
   });
-  return <group position={[0, -height * 0.27, -0.7]}>
+  return <group position={[0, -height * 0.29, -0.7]}>
     <mesh position={[0, -0.42, -0.82]} scale={[width * 0.38, 0.32, height * 0.16]}>
       <sphereGeometry args={[1, 48, 24]} /><meshStandardMaterial color="#465346" roughness={0.94} emissive="#283b32" emissiveIntensity={0.16} />
     </mesh>
