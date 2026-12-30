@@ -140,16 +140,20 @@ function GardenGrass({ width, height }: { width: number; height: number }) {
       const value = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453;
       return value - Math.floor(value);
     };
-    let x = (hash(1) - 0.5) * width * 0.82;
+    let x = (hash(1) - 0.5) * width * 0.72;
     if (Math.abs(x) < width * 0.17) x += x < 0 ? -width * 0.17 : width * 0.17;
-    const depth = (hash(2) - 0.5) * height * 0.28;
-    return { x, z: -0.86 + depth, lean: (hash(3) - 0.5) * 0.5, scale: 0.55 + hash(4) * 0.8, tint: hash(5) };
+    const radiusX = width * 0.38;
+    const radiusZ = height * 0.16;
+    const depth = (hash(2) - 0.5) * 2 * radiusZ * Math.sqrt(Math.max(0.08, 1 - (x / radiusX) ** 2));
+    const z = -0.82 + depth;
+    const y = -0.42 + 0.32 * Math.sqrt(Math.max(0.08, 1 - (x / radiusX) ** 2 - (depth / radiusZ) ** 2));
+    return { x, y, z, lean: (hash(3) - 0.5) * 0.5, scale: 0.5 + hash(4) * 0.75, tint: hash(5) };
   }), [height, width]);
 
   useLayoutEffect(() => {
     if (!blades.current) return;
     seeds.forEach((blade, index) => {
-      dummy.position.set(blade.x, -0.015, blade.z);
+      dummy.position.set(blade.x, blade.y + 0.055, blade.z);
       dummy.rotation.set(0, 0, blade.lean);
       dummy.scale.set(blade.scale, blade.scale, blade.scale);
       dummy.updateMatrix();
@@ -169,42 +173,40 @@ function GardenGrass({ width, height }: { width: number; height: number }) {
 
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
-    { x: -width * 0.39, y: -0.37, color: "#f2bfd4", scale: 0.72 },
-    { x: -width * 0.33, y: -0.48, color: "#f5d994", scale: 0.48 },
-    { x: -width * 0.27, y: -0.42, color: "#d6b9ef", scale: 0.6 },
-    { x: -width * 0.22, y: -0.5, color: "#f2bfd4", scale: 0.44 },
-    { x: width * 0.22, y: -0.49, color: "#f5d994", scale: 0.46 },
-    { x: width * 0.27, y: -0.42, color: "#d6b9ef", scale: 0.58 },
-    { x: width * 0.33, y: -0.48, color: "#f2bfd4", scale: 0.5 },
-    { x: width * 0.39, y: -0.36, color: "#f2bfd4", scale: 0.76 },
+    { x: -width * 0.4, color: "#f2bfd4", scale: 0.66 },
+    { x: -width * 0.35, color: "#f5d994", scale: 0.42 },
+    { x: -width * 0.31, color: "#d6b9ef", scale: 0.52 },
+    { x: -width * 0.27, color: "#f2bfd4", scale: 0.4 },
+    { x: -width * 0.23, color: "#f5d994", scale: 0.45 },
+    { x: width * 0.23, color: "#f5d994", scale: 0.44 },
+    { x: width * 0.27, color: "#f2bfd4", scale: 0.4 },
+    { x: width * 0.31, color: "#d6b9ef", scale: 0.5 },
+    { x: width * 0.35, color: "#f5d994", scale: 0.42 },
+    { x: width * 0.4, color: "#f2bfd4", scale: 0.64 },
+  ];
+  const trees = [
+    { x: -width * 0.36, scale: 1.12 }, { x: -width * 0.27, scale: 0.72 },
+    { x: width * 0.27, scale: 0.72 }, { x: width * 0.36, scale: 1.12 },
   ];
   return <group position={[0, -height * 0.27, -0.7]}>
-    <mesh position={[-width * 0.36, -0.2, -1.55]} scale={[width * 0.19, 0.3, 0.4]}>
-      <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#423652" roughness={0.96} emissive="#392a4c" emissiveIntensity={0.22} />
+    <mesh position={[0, -0.42, -0.82]} scale={[width * 0.38, 0.32, height * 0.16]}>
+      <sphereGeometry args={[1, 48, 24]} /><meshStandardMaterial color="#465346" roughness={0.94} emissive="#283b32" emissiveIntensity={0.16} />
     </mesh>
-    <mesh position={[width * 0.36, -0.16, -1.45]} scale={[width * 0.2, 0.34, 0.44]}>
-      <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#30434a" roughness={0.98} emissive="#243c3d" emissiveIntensity={0.24} />
-    </mesh>
-    <mesh position={[0, -0.1, -0.86]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.42, height * 0.15, 1]}>
-      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#45504a" roughness={0.88} />
-    </mesh>
-    <mesh position={[0, -0.08, -0.58]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.24, height * 0.052, 1]}>
-      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#755a70" roughness={0.72} emissive="#49314d" emissiveIntensity={0.24} />
+    <mesh position={[0, -0.075, -0.32]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.21, height * 0.028, 1]}>
+      <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#735b6c" roughness={0.75} emissive="#49314d" emissiveIntensity={0.18} />
     </mesh>
     <GardenGrass width={width} height={height} />
-    {[-1, 1].map((side) => <group key={side} position={[side * width * 0.37, -0.2, -0.48]}>
-      <mesh position={[0, 0.39, 0]} castShadow>
-        <cylinderGeometry args={[0.045, 0.08, 0.9, 12]} /><meshStandardMaterial color="#80685b" roughness={0.82} />
-      </mesh>
-      {[-0.12, 0.1, 0.31, 0.5].map((y, i) => <mesh key={y} position={[(i % 2 ? 0.16 : -0.16), y, 0.01]} rotation={[0, 0, i % 2 ? -0.32 : 0.32]}>
-        <icosahedronGeometry args={[0.27 - (i % 2) * 0.025, 1]} /><meshStandardMaterial color={side < 0 ? "#52725e" : "#4c7069"} roughness={0.9} emissive="#304d41" emissiveIntensity={0.16} />
-      </mesh>)}
+    {trees.map((tree, i) => <group key={`tree-${i}`} position={[tree.x, -0.18, -0.68]} scale={tree.scale}>
+      <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.055, 0.09, 0.9, 10]} /><meshStandardMaterial color="#806653" roughness={0.85} /></mesh>
+      <mesh position={[0, 1.12, 0]}><coneGeometry args={[0.46, 0.92, 9]} /><meshStandardMaterial color="#416653" roughness={0.9} emissive="#284537" emissiveIntensity={0.14} /></mesh>
+      <mesh position={[0, 1.48, 0]}><coneGeometry args={[0.36, 0.76, 9]} /><meshStandardMaterial color="#52765d" roughness={0.86} emissive="#2a503d" emissiveIntensity={0.16} /></mesh>
+      <mesh position={[0, 1.78, 0]}><coneGeometry args={[0.25, 0.58, 9]} /><meshStandardMaterial color="#6c8a68" roughness={0.84} emissive="#38543d" emissiveIntensity={0.16} /></mesh>
     </group>)}
     <mesh position={[0, 0.04, -0.4]}>
       <torusGeometry args={[Math.min(height * 0.52, width * 0.29), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y + 0.19, 0.16]} scale={flower.scale}>
+    {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.16, 0.18]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
       {[0, 1, 2, 3, 4].map((petal) => <mesh key={petal} position={[Math.cos(petal * Math.PI * 0.4) * 0.105, 0.49 + Math.sin(petal * Math.PI * 0.4) * 0.105, 0]}>
@@ -212,8 +214,8 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       </mesh>)}
       <mesh position={[0, 0.49, 0.025]}><sphereGeometry args={[0.055, 12, 10]} /><meshStandardMaterial color="#f5d994" emissive="#f5d994" emissiveIntensity={0.72} /></mesh>
     </group>)}
-    {[-1, 1].map((side) => <group key={`lantern-${side}`} position={[side * width * 0.43, -0.38, 0.12]}>
-      <mesh><sphereGeometry args={[0.075, 16, 12]} /><meshBasicMaterial color="#ffe7a6" toneMapped={false} /></mesh>
+    {[-1, 1].map((side) => <group key={`lantern-${side}`} position={[side * width * 0.36, -0.16, 0.12]}>
+      <mesh><sphereGeometry args={[0.055, 16, 12]} /><meshBasicMaterial color="#ffe7a6" toneMapped={false} /></mesh>
       <pointLight color="#f5d994" intensity={0.48} distance={1.6} decay={2} />
     </group>)}
     <pointLight position={[0, 0.9, 0.3]} color="#f5d994" intensity={1.2} distance={5.2} decay={2} />
