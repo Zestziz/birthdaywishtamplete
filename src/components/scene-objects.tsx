@@ -135,14 +135,14 @@ export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
 function GardenGrass({ width, height }: { width: number; height: number }) {
   const blades = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const seeds = useMemo(() => Array.from({ length: 300 }, (_, i) => {
+  const seeds = useMemo(() => Array.from({ length: 420 }, (_, i) => {
     const hash = (n: number) => {
       const value = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453;
       return value - Math.floor(value);
     };
     let x = (hash(1) - 0.5) * width * 0.82;
     if (Math.abs(x) < width * 0.17) x += x < 0 ? -width * 0.17 : width * 0.17;
-    const depth = (hash(2) - 0.5) * height * 0.18;
+    const depth = (hash(2) - 0.5) * height * 0.28;
     return { x, z: -0.86 + depth, lean: (hash(3) - 0.5) * 0.5, scale: 0.55 + hash(4) * 0.8, tint: hash(5) };
   }), [height, width]);
 
@@ -169,19 +169,23 @@ function GardenGrass({ width, height }: { width: number; height: number }) {
 
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
-    { x: -width * 0.33, y: -0.36, color: "#f2bfd4", scale: 0.82 },
-    { x: -width * 0.25, y: -0.42, color: "#f5d994", scale: 0.58 },
-    { x: width * 0.26, y: -0.4, color: "#d6b9ef", scale: 0.72 },
-    { x: width * 0.34, y: -0.35, color: "#f2bfd4", scale: 0.9 },
+    { x: -width * 0.39, y: -0.37, color: "#f2bfd4", scale: 0.72 },
+    { x: -width * 0.33, y: -0.48, color: "#f5d994", scale: 0.48 },
+    { x: -width * 0.27, y: -0.42, color: "#d6b9ef", scale: 0.6 },
+    { x: -width * 0.22, y: -0.5, color: "#f2bfd4", scale: 0.44 },
+    { x: width * 0.22, y: -0.49, color: "#f5d994", scale: 0.46 },
+    { x: width * 0.27, y: -0.42, color: "#d6b9ef", scale: 0.58 },
+    { x: width * 0.33, y: -0.48, color: "#f2bfd4", scale: 0.5 },
+    { x: width * 0.39, y: -0.36, color: "#f2bfd4", scale: 0.76 },
   ];
   return <group position={[0, -height * 0.27, -0.7]}>
-    <mesh position={[-width * 0.34, -0.1, -1.55]} scale={[width * 0.29, 0.42, 0.62]}>
+    <mesh position={[-width * 0.36, -0.2, -1.55]} scale={[width * 0.19, 0.3, 0.4]}>
       <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#423652" roughness={0.96} emissive="#392a4c" emissiveIntensity={0.22} />
     </mesh>
-    <mesh position={[width * 0.34, -0.04, -1.45]} scale={[width * 0.3, 0.5, 0.68]}>
+    <mesh position={[width * 0.36, -0.16, -1.45]} scale={[width * 0.2, 0.34, 0.44]}>
       <sphereGeometry args={[1, 36, 20]} /><meshStandardMaterial color="#30434a" roughness={0.98} emissive="#243c3d" emissiveIntensity={0.24} />
     </mesh>
-    <mesh position={[0, -0.1, -0.86]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.43, height * 0.1, 1]}>
+    <mesh position={[0, -0.1, -0.86]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.42, height * 0.15, 1]}>
       <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#45504a" roughness={0.88} />
     </mesh>
     <mesh position={[0, -0.08, -0.58]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.24, height * 0.052, 1]}>
@@ -197,7 +201,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       </mesh>)}
     </group>)}
     <mesh position={[0, 0.04, -0.4]}>
-      <torusGeometry args={[Math.min(height * 0.4, width * 0.25), 0.06, 12, 72, Math.PI]} />
+      <torusGeometry args={[Math.min(height * 0.52, width * 0.29), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
     {flowers.map((flower, i) => <group key={i} position={[flower.x, flower.y + 0.19, 0.16]} scale={flower.scale}>
