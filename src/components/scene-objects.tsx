@@ -1,0 +1,160 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+
+function panel(points: [number, number][]) {
+  const shape = new THREE.Shape();
+  points.forEach(([x, y], i) => i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y));
+  shape.closePath();
+  return shape;
+}
+
+export function Envelope3D({ opened }: { opened: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  const flap = useRef<THREE.Group>(null);
+  const insert = useRef<THREE.Mesh>(null);
+  const { top, bottom, left, right } = useMemo(() => ({
+    top: panel([[-1.28, 0], [1.28, 0], [0, -0.83]]),
+    bottom: panel([[-1.29, -0.8], [1.29, -0.8], [0, 0.12]]),
+    left: panel([[-1.28, -0.8], [-1.28, 0.8], [0, 0.03]]),
+    right: panel([[1.28, -0.8], [1.28, 0.8], [0, 0.03]]),
+  }), []);
+  const reducedMotion = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+
+  useFrame((state, delta) => {
+    if (group.current && !reducedMotion) {
+      group.current.position.y = -0.82 + Math.sin(state.clock.elapsedTime * 0.45) * 0.035;
+      group.current.rotation.y = Math.sin(state.pointer.x * 0.16) * 0.055;
+    }
+    if (flap.current) {
+      const target = opened ? -Math.PI * 0.9 : 0;
+      flap.current.rotation.x = reducedMotion ? target : THREE.MathUtils.damp(flap.current.rotation.x, target, 3.6, delta);
+    }
+    if (insert.current) {
+      const target = opened ? 0.83 : 0.1;
+      insert.current.position.y = reducedMotion ? target : THREE.MathUtils.damp(insert.current.position.y, target, 3.3, delta);
+    }
+  });
+
+  return <group ref={group} position={[0, -1.55, 0.15]} scale={0.72}>
+    <mesh castShadow receiveShadow>
+      <boxGeometry args={[2.62, 1.65, 0.13]} />
+      <meshPhysicalMaterial color="#77637f" roughness={0.48} metalness={0.11} clearcoat={0.28} clearcoatRoughness={0.38} />
+    </mesh>
+    <mesh position={[0, 0, 0.071]}>
+      <shapeGeometry args={[bottom]} />
+      <meshStandardMaterial color="#a78898" roughness={0.58} metalness={0.08} side={THREE.DoubleSide} />
+    </mesh>
+    <mesh position={[0, 0, 0.079]}>
+      <shapeGeometry args={[left]} />
+      <meshStandardMaterial color="#8e768d" roughness={0.62} metalness={0.08} side={THREE.DoubleSide} />
+    </mesh>
+    <mesh position={[0, 0, 0.083]}>
+      <shapeGeometry args={[right]} />
+      <meshStandardMaterial color="#9b8192" roughness={0.58} metalness={0.1} side={THREE.DoubleSide} />
+    </mesh>
+    <mesh ref={insert} position={[0, 0.1, 0.092]} castShadow>
+      <boxGeometry args={[2.12, 1.16, 0.045]} />
+      <meshStandardMaterial color="#eadfc9" roughness={0.9} />
+    </mesh>
+    <group ref={flap} position={[0, 0.81, 0.09]}>
+      <mesh castShadow>
+        <shapeGeometry args={[top]} />
+        <meshPhysicalMaterial color="#b49aaa" roughness={0.43} metalness={0.18} clearcoat={0.38} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, -0.22, 0.008]}>
+        <torusGeometry args={[0.125, 0.012, 8, 32]} />
+        <meshStandardMaterial color="#d8bc7f" metalness={0.72} roughness={0.28} />
+      </mesh>
+    </group>
+    <mesh position={[0, -0.06, 0.105]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[0.145, 0.145, 0.045, 40]} />
+      <meshPhysicalMaterial color="#c5a76d" metalness={0.74} roughness={0.29} clearcoat={0.34} />
+    </mesh>
+    <mesh position={[0, -0.06, 0.134]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[0.095, 0.008, 8, 40]} />
+      <meshStandardMaterial color="#f4dfae" metalness={0.74} roughness={0.24} />
+    </mesh>
+  </group>;
+}
+
+export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
+  const flames = useRef<Array<THREE.Group | null>>([]);
+  const group = useRef<THREE.Group>(null);
+  const reducedMotion = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  useFrame((state) => {
+    if (group.current && !reducedMotion) group.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.18) * 0.035;
+    flames.current.forEach((flame, i) => {
+      if (!flame) return;
+      flame.visible = !extinguished[i];
+      if (!reducedMotion) {
+        const pulse = 0.92 + 0.08 * Math.sin(state.clock.elapsedTime * 7 + i * 2.1);
+        flame.scale.set(pulse, 0.88 + (pulse - 0.92) * 0.6, pulse);
+      }
+    });
+  });
+  return <group ref={group} position={[0, -0.82, 0.4]} scale={0.76}>
+    <mesh position={[0, -0.84, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[1.03, 1.08, 0.2, 64]} />
+      <meshStandardMaterial color="#88768d" metalness={0.56} roughness={0.32} />
+    </mesh>
+    <mesh position={[0, -0.69, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[0.88, 0.92, 0.78, 64]} />
+      <meshPhysicalMaterial color="#ae7991" roughness={0.4} metalness={0.08} clearcoat={0.5} clearcoatRoughness={0.28} />
+    </mesh>
+    <mesh position={[0, -0.28, 0]}>
+      <cylinderGeometry args={[0.9, 0.9, 0.12, 64]} />
+      <meshStandardMaterial color="#f0d9d5" roughness={0.3} />
+    </mesh>
+    <mesh position={[0, -0.2, 0]}>
+      <cylinderGeometry args={[0.72, 0.76, 0.7, 56]} />
+      <meshPhysicalMaterial color="#d4afc6" roughness={0.38} clearcoat={0.38} />
+    </mesh>
+    <mesh position={[0, 0.16, 0]}>
+      <cylinderGeometry args={[0.76, 0.76, 0.12, 56]} />
+      <meshStandardMaterial color="#fff0dc" roughness={0.32} />
+    </mesh>
+    {[-0.43, 0, 0.43].map((x, i) => <group key={x} position={[x, 0.5, 0]}>
+      <mesh position={[0, -0.12, 0]} castShadow>
+        <cylinderGeometry args={[0.043, 0.052, 0.62, 12]} />
+        <meshStandardMaterial color={i === 1 ? "#d9c08a" : "#ece1c7"} roughness={0.34} metalness={0.16} />
+      </mesh>
+      <group ref={(node) => { flames.current[i] = node; }} position={[0, 0.28, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.075, 14, 12]} />
+          <meshBasicMaterial color="#fff0ad" toneMapped={false} />
+        </mesh>
+        <pointLight color="#f5c67b" intensity={0.7} distance={1.3} decay={2} />
+      </group>
+    </group>)}
+  </group>;
+}
+
+export function GardenEnvironment({ width, height }: { width: number; height: number }) {
+  return <group position={[0, -height * 0.3, -0.7]}>
+    <mesh position={[-width * 0.26, -0.18, -1.4]} scale={[width * 0.46, 0.58, 0.76]}>
+      <sphereGeometry args={[1, 28, 16]} /><meshStandardMaterial color="#37344f" roughness={0.96} />
+    </mesh>
+    <mesh position={[width * 0.29, -0.16, -1.1]} scale={[width * 0.46, 0.68, 0.82]}>
+      <sphereGeometry args={[1, 28, 16]} /><meshStandardMaterial color="#2e3449" roughness={0.98} />
+    </mesh>
+    <mesh position={[0, -0.6, -0.1]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.56, height * 0.25, 1]}>
+      <circleGeometry args={[1, 56]} /><meshStandardMaterial color="#273044" roughness={0.92} />
+    </mesh>
+    {[-1, 1].map((side) => <group key={side} position={[side * width * 0.33, 0.1, -0.5]}>
+      <mesh position={[0, 0.64, 0]} castShadow>
+        <cylinderGeometry args={[0.08, 0.13, 1.75, 10]} /><meshStandardMaterial color="#66554e" roughness={0.9} />
+      </mesh>
+      {[0.2, 0.72, 1.15].map((y, i) => <mesh key={y} position={[(i - 1) * 0.24, y, 0]} castShadow>
+        <icosahedronGeometry args={[0.48 - i * 0.055, 1]} /><meshStandardMaterial color={side < 0 ? "#48465a" : "#3b4858"} roughness={0.94} />
+      </mesh>)}
+    </group>)}
+    <mesh position={[0, 0.04, -0.4]}>
+      <torusGeometry args={[Math.min(height * 0.48, width * 0.29), 0.045, 10, 56, Math.PI]} />
+      <meshStandardMaterial color="#aa9270" roughness={0.5} metalness={0.12} />
+    </mesh>
+    <pointLight position={[0, 0.9, 0.3]} color="#f5d994" intensity={1.05} distance={4.8} decay={2} />
+  </group>;
+}

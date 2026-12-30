@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import * as THREE from "three";
+import { BirthdayCake3D, Envelope3D, GardenEnvironment } from "@/components/scene-objects";
 
 type MotionCanvasProps = { scene: number; onReady?: () => void };
 
@@ -146,7 +147,7 @@ function CameraChoreography({ scene }: { scene: number }) {
   return null;
 }
 
-function SceneAtmosphere({ scene }: { scene: number }) {
+function SceneAtmosphere({ scene, invitationOpen, extinguished }: { scene: number; invitationOpen: boolean; extinguished: boolean[] }) {
   const { viewport, pointer } = useThree();
   const parallax = useRef<THREE.Group>(null);
   const reducedMotion = useThree((state) => state.frameloop === "demand");
@@ -160,29 +161,13 @@ function SceneAtmosphere({ scene }: { scene: number }) {
     <Aurora />
     <StarField />
     {(scene === 0 || scene === 5) && <Moon scene={scene} />}
-    {scene === 2 && <DistantGarden width={viewport.width} height={viewport.height} />}
+    {scene === 1 && <Envelope3D opened={invitationOpen} />}
+    {scene === 3 && <BirthdayCake3D extinguished={extinguished} />}
+    {scene === 2 && <GardenEnvironment width={viewport.width} height={viewport.height} />}
   </group>;
 }
 
-function DistantGarden({ width, height }: { width: number; height: number }) {
-  return <group position={[0, -height * 0.29, -0.9]}>
-    <mesh position={[-width * 0.26, -0.22, -1.7]} scale={[width * 0.44, 0.56, 0.65]}>
-      <sphereGeometry args={[1, 24, 12]} /><meshStandardMaterial color="#34324b" roughness={1} />
-    </mesh>
-    <mesh position={[width * 0.29, -0.18, -1.4]} scale={[width * 0.48, 0.64, 0.78]}>
-      <sphereGeometry args={[1, 24, 12]} /><meshStandardMaterial color="#2b3047" roughness={1} />
-    </mesh>
-    <mesh position={[0, -0.54, -0.25]} rotation={[-Math.PI / 2, 0, 0]} scale={[width * 0.52, height * 0.22, 1]}>
-      <circleGeometry args={[1, 48]} /><meshStandardMaterial color="#25283f" roughness={0.96} />
-    </mesh>
-    <mesh position={[width * 0.02, -0.5, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
-      <torusGeometry args={[Math.min(height * 0.55, width * 0.32), 0.045, 10, 56, Math.PI]} />
-      <meshStandardMaterial color="#9a7d68" roughness={0.58} metalness={0.18} />
-    </mesh>
-  </group>;
-}
-
-export default function MotionCanvas({ scene, onReady }: MotionCanvasProps) {
+export default function MotionCanvas({ scene, invitationOpen, extinguished, onReady }: MotionCanvasProps & { invitationOpen: boolean; extinguished: boolean[] }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -207,6 +192,6 @@ export default function MotionCanvas({ scene, onReady }: MotionCanvasProps) {
     <directionalLight position={[-3.4, 5.2, 4.5]} color="#f4dfbb" intensity={1.7} />
     <pointLight position={[3.1, 1.5, -1.5]} color="#f5d994" intensity={2.0} distance={6} decay={2} />
     <CameraChoreography scene={scene} />
-    <SceneAtmosphere scene={scene} />
+    <SceneAtmosphere scene={scene} invitationOpen={invitationOpen} extinguished={extinguished} />
   </Canvas>;
 }
