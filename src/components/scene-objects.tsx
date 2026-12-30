@@ -80,7 +80,7 @@ export function Envelope3D({ opened }: { opened: boolean }) {
   </group>;
 }
 
-export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
+export function BirthdayCake3D({ extinguished, scale }: { extinguished: boolean[]; scale: number }) {
   const flames = useRef<Array<THREE.Group | null>>([]);
   const group = useRef<THREE.Group>(null);
   const reducedMotion = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -95,7 +95,7 @@ export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
       }
     });
   });
-  return <group ref={group} position={[0, -1.05, 0.4]} scale={0.82}>
+  return <group ref={group} position={[0, -1.05, 0.4]} scale={scale}>
     <mesh position={[0, -0.84, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[1.03, 1.08, 0.2, 64]} />
       <meshStandardMaterial color="#88768d" metalness={0.56} roughness={0.32} />

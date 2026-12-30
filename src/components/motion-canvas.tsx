@@ -104,7 +104,7 @@ function Moon({ scene }: { scene: number }) {
   const textures = useMemo(() => makeMoonTextures(), []);
   useEffect(() => () => { textures.color.dispose(); textures.relief.dispose(); }, [textures]);
   const { viewport } = useThree();
-  const scale = Math.min(0.92, viewport.height * 0.145);
+  const scale = Math.min(0.78, viewport.width * 0.07, viewport.height * 0.1);
   const x = viewport.width * 0.31;
   const y = viewport.height * 0.24;
   const halo = useMemo(() => new THREE.ShaderMaterial({
@@ -233,9 +233,9 @@ function SceneAtmosphere({ scene, invitationOpen, extinguished }: { scene: numbe
   return <group ref={parallax}>
     <Aurora />
     <StarField animated={scene === 0 || scene === 5} />
-    {(scene === 0 || scene === 5) && <Moon scene={scene} />}
+    <Moon scene={scene} />
     {scene === 1 && <Envelope3D opened={invitationOpen} />}
-    {scene === 3 && <BirthdayCake3D extinguished={extinguished} />}
+    {scene === 3 && <BirthdayCake3D extinguished={extinguished} scale={Math.max(0.72, Math.min(0.88, viewport.width * 0.105))} />}
     {scene === 2 && <GardenEnvironment width={viewport.width} height={viewport.height} />}
   </group>;
 }
