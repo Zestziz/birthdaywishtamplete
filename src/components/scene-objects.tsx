@@ -95,7 +95,7 @@ export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
       }
     });
   });
-  return <group ref={group} position={[0, -0.82, 0.4]} scale={0.76}>
+  return <group ref={group} position={[0, -1.05, 0.4]} scale={0.82}>
     <mesh position={[0, -0.84, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[1.03, 1.08, 0.2, 64]} />
       <meshStandardMaterial color="#88768d" metalness={0.56} roughness={0.32} />
@@ -116,6 +116,15 @@ export function BirthdayCake3D({ extinguished }: { extinguished: boolean[] }) {
       <cylinderGeometry args={[0.76, 0.76, 0.12, 56]} />
       <meshStandardMaterial color="#fff0dc" roughness={0.32} />
     </mesh>
+    {[-0.3, 0.3].map((x) => <mesh key={`cream-${x}`} position={[x, 0.18, 0.28]} scale={[1, 0.72, 1]}>
+      <sphereGeometry args={[0.095, 14, 10]} /><meshStandardMaterial color="#fff0dc" roughness={0.3} />
+    </mesh>)}
+    {Array.from({ length: 12 }, (_, i) => {
+      const angle = (i / 12) * Math.PI * 2;
+      return <mesh key={`berry-${i}`} position={[Math.cos(angle) * 0.73, -0.2, Math.sin(angle) * 0.73]}>
+        <sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color={i % 3 === 0 ? "#f5d994" : "#f2bfd4"} roughness={0.38} />
+      </mesh>;
+    })}
     {[-0.43, 0, 0.43].map((x, i) => <group key={x} position={[x, 0.5, 0]}>
       <mesh position={[0, -0.12, 0]} castShadow>
         <cylinderGeometry args={[0.043, 0.052, 0.62, 12]} />

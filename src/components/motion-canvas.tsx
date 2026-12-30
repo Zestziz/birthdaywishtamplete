@@ -144,8 +144,9 @@ function Moon({ scene }: { scene: number }) {
   </group>;
 }
 
-function StarField() {
+function StarField({ animated }: { animated: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
+  const initialized = useRef(false);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const { viewport } = useThree();
   const reducedMotion = useThree((state) => state.frameloop === "demand");
@@ -154,12 +155,13 @@ function StarField() {
       const raw = Math.sin((index + 1) * 12.9898 + channel * 78.233) * 43758.5453;
       return raw - Math.floor(raw);
     };
-    return Array.from({ length: 280 }, (_, i) => ({ x: sample(i, 1), y: sample(i, 2), z: sample(i, 3), size: i % 23 === 0 ? 0.024 : 0.0035 + sample(i, 4) * 0.011, speed: 0.003 + sample(i, 5) * 0.006, phase: sample(i, 6) * Math.PI * 2 }));
+    return Array.from({ length: 120 }, (_, i) => ({ x: sample(i, 1), y: sample(i, 2), z: sample(i, 3), size: i % 19 === 0 ? 0.024 : 0.004 + sample(i, 4) * 0.009, speed: 0.003 + sample(i, 5) * 0.006, phase: sample(i, 6) * Math.PI * 2 }));
   }, []);
 
   useFrame(({ clock }) => {
     if (!mesh.current) return;
-    const time = reducedMotion ? 0 : clock.elapsedTime;
+    if (initialized.current && !animated) return;
+    const time = animated && !reducedMotion ? clock.elapsedTime : 0;
     stars.forEach((star, i) => {
       const x = (star.x - 0.5) * viewport.width;
       const y = ((star.y + time * star.speed) % 1 - 0.5) * viewport.height;
@@ -170,6 +172,7 @@ function StarField() {
       mesh.current!.setMatrixAt(i, dummy.matrix);
     });
     mesh.current.instanceMatrix.needsUpdate = true;
+    initialized.current = true;
   });
 
   return <instancedMesh ref={mesh} args={[undefined, undefined, stars.length]} frustumCulled={false}>
@@ -229,7 +232,7 @@ function SceneAtmosphere({ scene, invitationOpen, extinguished }: { scene: numbe
   });
   return <group ref={parallax}>
     <Aurora />
-    <StarField />
+    <StarField animated={scene === 0 || scene === 5} />
     {(scene === 0 || scene === 5) && <Moon scene={scene} />}
     {scene === 1 && <Envelope3D opened={invitationOpen} />}
     {scene === 3 && <BirthdayCake3D extinguished={extinguished} />}
@@ -251,8 +254,8 @@ export default function MotionCanvas({ scene, invitationOpen, extinguished, onRe
     className="motion-canvas"
     style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
     camera={{ position: [0, 0, 8.2], fov: 38, near: 0.1, far: 50 }}
-    dpr={[1, 1.4]}
-    frameloop={reducedMotion ? "demand" : "always"}
+    dpr={[1, 1.2]}
+    frameloop={reducedMotion || scene === 2 || scene === 4 ? "demand" : "always"}
     gl={{ alpha: true, antialias: false, powerPreference: "low-power", stencil: false }}
     fallback={<span aria-hidden="true" />}
     onCreated={onReady ? () => onReady() : undefined}
