@@ -16,5 +16,5 @@ export const birthday: BirthdayConfig = {
     letter: "Dear Tanha,\n\nToday is a special day, and I hope your life is always filled with happiness, laughter, beautiful memories and countless little reasons to smile.\n\nKeep being your wonderful self. May every dream you carry find its way into reality.\n\nWishing you a lifetime of magic, love and happiness.\n\nHappy Birthday!",
     finale: "May your little world always be filled with magic.",
   },
-  audio: { src: "/audio/dreamy-instrumental.mp3", label: "Dreamy instrumental" },
+  audio: { src: "/audio/dreamy-instrumental.wav", label: "Dreamy instrumental" },
 };

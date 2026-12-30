@@ -38,6 +38,7 @@ export default function Home() {
   const [scene, setScene] = useState<Scene>(0);
   const [opened, setOpened] = useState(false);
   const [out, setOut] = useState([false, false, false]);
+  const [celebrated, setCelebrated] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [audioMissing, setAudioMissing] = useState(false);
@@ -52,6 +53,9 @@ export default function Home() {
   }, []);
 
   const transitionTo = useCallback((next: Scene) => {
+    if (next === 1) setOpened(false);
+    if (next === 3) { setOut([false, false, false]); setCelebrated(false); }
+    if (next === 4) setLetterOpen(false);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setScene(next); return; }
     const stage = stageRef.current;
     if (!stage) { setScene(next); return; }
@@ -63,11 +67,9 @@ export default function Home() {
 
   useEffect(() => {
     if (scene === 1) {
-      setOpened(false);
       const t = window.setTimeout(() => { gsap.to(".envelope-wrap", { y: -5, duration: 1.8, yoyo: true, repeat: -1, ease: "sine.inOut" }); }, 50);
       return () => { window.clearTimeout(t); gsap.killTweensOf(".envelope-wrap"); };
     }
-    if (scene === 4) setLetterOpen(false);
   }, [scene]);
 
   const continueFromInvite = () => {
@@ -79,7 +81,7 @@ export default function Home() {
     if (out.every(Boolean)) return;
     const next = out.map((value, i) => i === out.findIndex(x => !x) ? true : value);
     setOut(next);
-    if (next.every(Boolean)) window.setTimeout(() => transitionTo(4), 1300);
+    if (next.every(Boolean)) setCelebrated(true);
   };
   const toggleMusic = () => {
     if (audioMissing) return;
@@ -87,7 +89,7 @@ export default function Home() {
     if (!audio) return;
     if (musicOn) { audio.pause(); setMusicOn(false); } else { audio.play(); setMusicOn(true); }
   };
-  const replay = () => { setOpened(false); setOut([false, false, false]); setLetterOpen(false); transitionTo(0); };
+  const replay = () => { setOpened(false); setOut([false, false, false]); setCelebrated(false); setLetterOpen(false); transitionTo(0); };
 
   return <main className={`experience scene-${scene}`}>
     {scene === 0 && <Sky/>}{scene === 2 && <><Sky garden/><GardenArt/></>}{scene === 5 && <Sky/>}
@@ -97,7 +99,7 @@ export default function Home() {
         {scene === 0 && <motion.section key="opening" className="scene-content opening" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: .25 }}><p className="eyebrow"><span/> A STORY FOR ONE BRIGHT SOUL <span/></p><h1>Somewhere in<br/>this little <em>universe,</em></h1><p className="opening-copy">{birthday.messages.opening}</p><SceneButton onClick={() => transitionTo(1)}>Follow the starlight</SceneButton><div className="scroll-note">A little journey awaits <span>↓</span></div></motion.section>}
         {scene === 1 && <motion.section key="invitation" className="scene-content invitation" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p className="eyebrow">A NOTE CARRIED BY MOONLIGHT</p><h2>An invitation<br/>from <em>the stars</em></h2><button className="envelope-button" onClick={continueFromInvite} aria-label="Open the golden invitation"><Envelope opened={opened}/></button><p className="hint">{opened ? `Dear ${birthday.recipient.name}...` : "Tap the golden seal to open"}</p></motion.section>}
         {scene === 2 && <motion.section key="garden" className="scene-content garden-content" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p className="eyebrow">A LITTLE WORLD OF WONDERS</p><h2>For you, <em>Tanha</em></h2><p className="garden-intro">A garden grew where the wishing stars fell.</p><div className="wishes">{birthday.messages.garden.map((wish, i) => <motion.p key={wish} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .35 + i * .22 }}><span>✧</span>{wish}</motion.p>)}</div><SceneButton onClick={() => transitionTo(3)}>Make a birthday wish</SceneButton></motion.section>}
-        {scene === 3 && <motion.section key="cake" className="scene-content celebration" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p className="eyebrow">A WISH, JUST FOR YOU</p><h2>{out.every(Boolean) ? "Make it magical" : "Close your eyes & wish"}</h2><Cake out={out}/><button className="blow-button" onClick={extinguish} disabled={out.every(Boolean)}>{out.every(Boolean) ? "Your wish is on its way ✦" : "Tap to blow out a candle"}</button><div className="candle-progress" aria-label={`${out.filter(Boolean).length} of 3 candles blown out`}>{out.map((v, i) => <span className={v ? "lit-out" : ""} key={i}/>)}</div></motion.section>}
+        {scene === 3 && <motion.section key="cake" className={`scene-content celebration ${celebrated ? "celebration-done" : ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p className="eyebrow">A WISH, JUST FOR YOU</p><h2>{celebrated ? `${birthday.recipient.wish}, ${birthday.recipient.shortName}!` : "Close your eyes & wish"}</h2><Cake out={out}/><button className="blow-button" onClick={extinguish} disabled={out.every(Boolean)}>{out.every(Boolean) ? "Your wish is on its way ✦" : "Tap to blow out a candle"}</button><div className="candle-progress" aria-label={`${out.filter(Boolean).length} of 3 candles blown out`}>{out.map((v, i) => <span className={v ? "lit-out" : ""} key={i}/>)}</div>{celebrated && <><div className="celebration-burst" aria-hidden="true"><i>✦</i><i>✧</i><i>✷</i><i>✦</i><i>✧</i></div><SceneButton onClick={() => transitionTo(4)}>Read your birthday letter</SceneButton></>}</motion.section>}
         {scene === 4 && <motion.section key="letter" className="scene-content letter-scene" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p className="eyebrow">A LETTER JUST FOR YOU</p><button className={`letter-card ${letterOpen ? "letter-open" : ""}`} onClick={() => setLetterOpen(true)} aria-label="Open the birthday letter"><span className="letter-topline">A little note for Tanha <i>✦</i></span><span className="letter-rule"/><span className="letter-body">{letterOpen ? birthday.messages.letter : "With love, on your special day…"}</span>{!letterOpen && <span className="letter-open-hint">Tap to unfold <b>↓</b></span>}<span className="letter-sign">with warmest wishes <i>✧</i></span></button>{letterOpen && <SceneButton onClick={() => transitionTo(5)}>One last little wish</SceneButton>}</motion.section>}
         {scene === 5 && <motion.section key="finale" className="scene-content finale" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}><div className="finale-orbit orbit-one"/><div className="finale-orbit orbit-two"/><p className="eyebrow"><span/> TODAY, THE STARS CELEBRATE YOU <span/></p><p className="finale-prelude">For the one and only</p><h1>Happy Birthday,<br/><em>{birthday.recipient.name}!</em></h1><div className="finale-divider">✦ <span/> ✧ <span/> ✦</div><p className="final-message">{birthday.messages.finale}</p><SceneButton secondary onClick={replay}>Take the journey again</SceneButton><div className="finale-confetti" aria-hidden="true">✦　·　✧　·　✦</div></motion.section>}
       </AnimatePresence>

@@ -21,7 +21,7 @@ npm run build
 
 ## Customize
 
-Edit `src/config/birthday.ts` to change the recipient, palette, garden wishes, letter, final message, or audio path. Add a royalty-free or original instrumental file at `public/audio/dreamy-instrumental.mp3` to enable the music toggle. Until that file exists, the toggle reports that music is unavailable and the rest of the experience works normally.
+Edit `src/config/birthday.ts` to change the recipient, palette, garden wishes, letter, final message, or audio path. The included original instrumental loop is `public/audio/dreamy-instrumental.wav`; replace it with a royalty-free or original asset and update the config path if desired. If the configured audio is unavailable, the toggle reports that music is unavailable and the rest of the experience works normally.
 
 ## Deploy
 
