@@ -179,8 +179,9 @@ function GardenWaterfall({ x }: { x: number }) {
     for (let y = 0; y < size; y += 1) {
       for (let x = 0; x < size; x += 1) {
         const i = (y * size + x) * 4;
-        const grain = Math.sin(x * 0.31 + Math.sin(y * 0.13) * 2.2) * 11 + Math.sin(y * 0.47 + Math.cos(x * 0.09) * 2) * 9 + Math.sin((x + y) * 0.91) * 5;
-        const vein = Math.max(0, Math.sin(y * 0.21 + Math.sin(x * 0.08) * 2.4)) * 9;
+        const speckle = Math.sin(x * 1.71 + y * 0.37) * Math.sin(y * 1.19 - x * 0.51) * 8;
+        const grain = Math.sin(x * 0.17) * 7 + Math.cos(y * 0.14) * 6 + speckle;
+        const vein = Math.max(0, Math.sin(y * 0.32 + Math.sin(x * 0.055) * 1.8)) * 5;
         data[i] = 86 + grain + vein;
         data[i + 1] = 79 + grain + vein * 0.8;
         data[i + 2] = 91 + grain + vein * 1.2;
@@ -197,23 +198,24 @@ function GardenWaterfall({ x }: { x: number }) {
   const shader = useMemo(() => ({
     uniforms: { uTime: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-    fragmentShader: "uniform float uTime; varying vec2 vUv; void main(){float stream=sin(vUv.x*28.0+sin(vUv.y*9.0-uTime*2.4))*0.5+0.5;float alpha=(0.72+stream*0.2)*smoothstep(0.0,0.04,vUv.y);vec3 water=mix(vec3(0.12,0.68,0.78),vec3(0.84,0.98,1.0),stream*0.8);gl_FragColor=vec4(water,alpha);}",
+    fragmentShader: "uniform float uTime; varying vec2 vUv; void main(){float stream=sin(vUv.x*34.0+sin(vUv.y*7.0-uTime*2.7))*0.5+0.5;float edge=smoothstep(0.0,0.12,vUv.x)*(1.0-smoothstep(0.88,1.0,vUv.x));float alpha=(0.8+stream*0.16)*edge*smoothstep(0.0,0.035,vUv.y);vec3 water=mix(vec3(0.08,0.63,0.77),vec3(0.88,0.99,1.0),stream*0.8);gl_FragColor=vec4(water,alpha);}",
   }), []);
   useEffect(() => () => { material.current?.dispose(); rockTexture.dispose(); }, [rockTexture]);
   useFrame(({ clock }) => { if (material.current) material.current.uniforms.uTime.value = clock.elapsedTime; });
   return <group position={[x, -0.05, -0.86]}>
-    <mesh position={[0, 1.02, -0.5]}><coneGeometry args={[1.42, 2.45, 11, 6]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.13} color="#b1aebe" roughness={0.98} /></mesh>
-    <mesh position={[-0.92, 0.7, -0.62]}><coneGeometry args={[0.84, 1.75, 9, 5]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.12} color="#aaa7b6" roughness={0.98} /></mesh>
-    <mesh position={[0.94, 0.72, -0.58]}><coneGeometry args={[0.88, 1.8, 9, 5]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.12} color="#b4b0bd" roughness={0.98} /></mesh>
-    <mesh position={[0, 1.88, -0.46]}><coneGeometry args={[0.43, 0.62, 7]} /><meshStandardMaterial color="#d8e4e1" roughness={0.8} /></mesh>
-    <mesh position={[-0.95, 1.42, -0.55]}><coneGeometry args={[0.3, 0.42, 7]} /><meshStandardMaterial color="#c6d4d5" roughness={0.82} /></mesh>
-    <mesh position={[0.95, 1.45, -0.52]}><coneGeometry args={[0.32, 0.45, 7]} /><meshStandardMaterial color="#d0dcdb" roughness={0.82} /></mesh>
-    <mesh position={[0, 0.86, 0.02]}><planeGeometry args={[0.82, 2.0, 1, 12]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
-    {[-0.25, 0.2].map((offset) => <mesh key={offset} position={[offset, 0.78, 0.035]}><planeGeometry args={[0.035, 1.72, 1, 8]} /><meshBasicMaterial color="#d9ffff" transparent opacity={0.62} depthWrite={false} /></mesh>)}
-    {[-0.78, 0.72].map((offset, i) => <mesh key={`moss-${offset}`} position={[offset, 0.43 + i * 0.12, -0.14]} scale={[0.34, 0.12, 0.1]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={i ? "#597c65" : "#6e8968"} roughness={0.96} /></mesh>)}
+    <mesh position={[0, 0.62, -0.5]} scale={[1.06, 1.05, 0.52]}><icosahedronGeometry args={[1, 2]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.055} color="#aaa5b1" roughness={0.97} /></mesh>
+    <mesh position={[-0.94, 0.5, -0.55]} scale={[0.65, 0.9, 0.48]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#9995a4" roughness={0.98} /></mesh>
+    <mesh position={[0.96, 0.52, -0.56]} scale={[0.68, 0.92, 0.5]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.05} color="#a39eac" roughness={0.98} /></mesh>
+    <mesh position={[0, 1.17, -0.44]} rotation={[0.04, 0.02, -0.015]}><boxGeometry args={[2.05, 0.26, 0.62, 5, 2, 2]} /><meshStandardMaterial map={rockTexture} bumpMap={rockTexture} bumpScale={0.045} color="#b4b0ba" roughness={0.96} /></mesh>
+    <mesh position={[0, 0.54, 0.04]}><planeGeometry args={[1.22, 1.48, 1, 12]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+    {[-0.36, 0.28].map((offset) => <mesh key={offset} position={[offset, 0.5, 0.055]}><planeGeometry args={[0.045, 1.28, 1, 8]} /><meshBasicMaterial color="#e4ffff" transparent opacity={0.68} depthWrite={false} /></mesh>)}
+    {[-0.76, 0.72].map((offset, i) => <mesh key={`moss-${offset}`} position={[offset, 0.3 + i * 0.08, -0.02]} scale={[0.34, 0.14, 0.1]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={i ? "#648368" : "#78916d"} roughness={0.96} /></mesh>)}
     <mesh position={[0, -0.18, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.82, 0.36, 1]}>
       <circleGeometry args={[1, 48]} /><meshStandardMaterial color="#82dce0" emissive="#3ea9b5" emissiveIntensity={0.5} transparent opacity={0.76} roughness={0.24} />
     </mesh>
+    {[0.3, 0.53].map((radius, i) => <mesh key={`ripple-${radius}`} position={[0, -0.155 + i * 0.005, 0.16]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.35, 0.48, 1]}>
+      <torusGeometry args={[radius, 0.012, 6, 48]} /><meshBasicMaterial color="#c8ffff" transparent opacity={0.55 - i * 0.15} depthWrite={false} />
+    </mesh>)}
     <pointLight position={[0, 0.2, 0.22]} color="#8ce7e8" intensity={1} distance={3.2} decay={2} />
   </group>;
 }
