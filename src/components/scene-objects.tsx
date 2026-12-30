@@ -180,13 +180,18 @@ function GardenWaterfall({ x }: { x: number }) {
   }), []);
   useEffect(() => () => material.current?.dispose(), []);
   useFrame(({ clock }) => { if (material.current) material.current.uniforms.uTime.value = clock.elapsedTime; });
-  return <group position={[x, -0.28, -0.12]}>
-    <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.62, 0.12, 0.28]} /><meshStandardMaterial color="#8e8290" roughness={0.8} /></mesh>
-    <mesh position={[0, 0.06, 0]}><planeGeometry args={[0.48, 0.92, 1, 8]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[0, -0.31, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.52, 0.3, 1]}>
-      <circleGeometry args={[1, 36]} /><meshStandardMaterial color="#82dce0" emissive="#3ea9b5" emissiveIntensity={0.5} transparent opacity={0.75} roughness={0.24} />
+  return <group position={[x, -0.05, -0.86]}>
+    <mesh position={[0, 1.02, -0.5]}><coneGeometry args={[1.42, 2.45, 7]} /><meshStandardMaterial color="#615d70" roughness={0.92} /></mesh>
+    <mesh position={[-0.92, 0.7, -0.62]}><coneGeometry args={[0.84, 1.75, 7]} /><meshStandardMaterial color="#514f65" roughness={0.94} /></mesh>
+    <mesh position={[0.94, 0.72, -0.58]}><coneGeometry args={[0.88, 1.8, 7]} /><meshStandardMaterial color="#58566a" roughness={0.93} /></mesh>
+    <mesh position={[0, 1.88, -0.46]}><coneGeometry args={[0.43, 0.62, 7]} /><meshStandardMaterial color="#d8e4e1" roughness={0.8} /></mesh>
+    <mesh position={[-0.95, 1.42, -0.55]}><coneGeometry args={[0.3, 0.42, 7]} /><meshStandardMaterial color="#c6d4d5" roughness={0.82} /></mesh>
+    <mesh position={[0.95, 1.45, -0.52]}><coneGeometry args={[0.32, 0.45, 7]} /><meshStandardMaterial color="#d0dcdb" roughness={0.82} /></mesh>
+    <mesh position={[0, 0.86, -0.12]}><planeGeometry args={[0.74, 2.0, 1, 12]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, -0.18, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.82, 0.36, 1]}>
+      <circleGeometry args={[1, 48]} /><meshStandardMaterial color="#82dce0" emissive="#3ea9b5" emissiveIntensity={0.5} transparent opacity={0.76} roughness={0.24} />
     </mesh>
-    <pointLight position={[0, 0.05, 0.18]} color="#8ce7e8" intensity={0.7} distance={2.2} decay={2} />
+    <pointLight position={[0, 0.2, 0.22]} color="#8ce7e8" intensity={1} distance={3.2} decay={2} />
   </group>;
 }
 
@@ -225,7 +230,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       <torusGeometry args={[Math.min(height * 0.52, width * 0.29), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    <GardenWaterfall x={width * 0.2} />
+    <GardenWaterfall x={0} />
     {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.31, -0.48]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
