@@ -32,7 +32,7 @@ function makeMoonRelief() {
         }
       }
       const index = (y * size + x) * 4;
-      data[index] = data[index + 1] = data[index + 2] = Math.max(70, Math.min(190, relief));
+      data[index] = data[index + 1] = data[index + 2] = Math.max(72, Math.min(206, relief));
       data[index + 3] = 255;
     }
   }
@@ -55,6 +55,16 @@ function Moon({ scene }: { scene: number }) {
   const scale = Math.min(0.92, viewport.height * 0.145);
   const x = viewport.width * 0.31;
   const y = viewport.height * 0.24;
+  const halo = useMemo(() => new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color("#e8bd7c") } },
+    vertexShader: `varying vec3 vNormal; varying vec3 vView; void main(){vNormal=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vView=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `uniform vec3 uColor;varying vec3 vNormal;varying vec3 vView;void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),2.35);gl_FragColor=vec4(uColor, rim*.30);}`,
+    transparent: true,
+    side: THREE.BackSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  }), []);
+  useEffect(() => () => halo.dispose(), [halo]);
 
   useFrame(({ clock }) => {
     if (!group.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -64,12 +74,15 @@ function Moon({ scene }: { scene: number }) {
 
   return <group ref={group} position={[x, y, -2.2]} scale={scene === 5 ? scale * 0.88 : scale}>
     <mesh>
-      <sphereGeometry args={[1, 48, 40]} />
-      <meshStandardMaterial color="#e6dbc2" roughness={0.97} bumpMap={relief} bumpScale={0.13} emissive="#78654c" emissiveIntensity={0.22} />
+      <sphereGeometry args={[1, 88, 72]} />
+      <meshStandardMaterial color="#eee4cf" roughness={0.92} metalness={0.015} bumpMap={relief} bumpScale={0.18} displacementMap={relief} displacementScale={0.025} emissive="#b89a71" emissiveIntensity={0.16} />
     </mesh>
-    <mesh scale={1.055}>
-      <sphereGeometry args={[1, 32, 24]} />
-      <meshBasicMaterial color="#ead6ac" transparent opacity={0.055} side={THREE.BackSide} depthWrite={false} />
+    <mesh scale={1.055} material={halo}>
+      <sphereGeometry args={[1, 56, 40]} />
+    </mesh>
+    <mesh scale={1.085}>
+      <sphereGeometry args={[1, 36, 28]} />
+      <meshBasicMaterial color="#e7c48d" transparent opacity={0.032} side={THREE.BackSide} depthWrite={false} blending={THREE.AdditiveBlending} />
     </mesh>
   </group>;
 }
@@ -190,7 +203,7 @@ export default function MotionCanvas({ scene, invitationOpen, extinguished, onRe
     <ambientLight intensity={0.72} color="#c7bce2" />
     <hemisphereLight args={["#d1c8df", "#42364c", 0.9]} />
     <directionalLight position={[-3.4, 5.2, 4.5]} color="#f4dfbb" intensity={1.7} />
-    <pointLight position={[3.1, 1.5, -1.5]} color="#f5d994" intensity={2.0} distance={6} decay={2} />
+    <pointLight position={[1.6, 1.4, -0.1]} color="#f5d994" intensity={0.85} distance={7} decay={2} />
     <CameraChoreography scene={scene} />
     <SceneAtmosphere scene={scene} invitationOpen={invitationOpen} extinguished={extinguished} />
   </Canvas>;
