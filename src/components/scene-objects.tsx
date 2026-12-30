@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -171,22 +171,41 @@ function GardenGrass({ width, height }: { width: number; height: number }) {
   </instancedMesh>;
 }
 
+function GardenWaterfall({ x }: { x: number }) {
+  const material = useRef<THREE.ShaderMaterial>(null);
+  const shader = useMemo(() => ({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader: "uniform float uTime; varying vec2 vUv; void main(){float stream=sin(vUv.x*25.0+sin(vUv.y*9.0-uTime*1.8))*0.5+0.5;float alpha=(0.38+stream*0.36)*smoothstep(0.0,0.12,vUv.y)*(1.0-smoothstep(0.76,1.0,vUv.y));vec3 water=mix(vec3(0.26,0.72,0.79),vec3(0.84,0.96,0.95),stream*0.72);gl_FragColor=vec4(water,alpha);}",
+  }), []);
+  useEffect(() => () => material.current?.dispose(), []);
+  useFrame(({ clock }) => { if (material.current) material.current.uniforms.uTime.value = clock.elapsedTime; });
+  return <group position={[x, -0.28, -0.12]}>
+    <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.62, 0.12, 0.28]} /><meshStandardMaterial color="#8e8290" roughness={0.8} /></mesh>
+    <mesh position={[0, 0.06, 0]}><planeGeometry args={[0.48, 0.92, 1, 8]} /><shaderMaterial ref={material} args={[shader]} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, -0.31, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.52, 0.3, 1]}>
+      <circleGeometry args={[1, 36]} /><meshStandardMaterial color="#82dce0" emissive="#3ea9b5" emissiveIntensity={0.5} transparent opacity={0.75} roughness={0.24} />
+    </mesh>
+    <pointLight position={[0, 0.05, 0.18]} color="#8ce7e8" intensity={0.7} distance={2.2} decay={2} />
+  </group>;
+}
+
 export function GardenEnvironment({ width, height }: { width: number; height: number }) {
   const flowers = [
-    { x: -width * 0.4, color: "#f2bfd4", scale: 0.66 },
-    { x: -width * 0.35, color: "#f5d994", scale: 0.42 },
-    { x: -width * 0.31, color: "#d6b9ef", scale: 0.52 },
-    { x: -width * 0.27, color: "#f2bfd4", scale: 0.4 },
-    { x: -width * 0.23, color: "#f5d994", scale: 0.45 },
-    { x: width * 0.23, color: "#f5d994", scale: 0.44 },
-    { x: width * 0.27, color: "#f2bfd4", scale: 0.4 },
-    { x: width * 0.31, color: "#d6b9ef", scale: 0.5 },
-    { x: width * 0.35, color: "#f5d994", scale: 0.42 },
-    { x: width * 0.4, color: "#f2bfd4", scale: 0.64 },
+    { x: -width * 0.34, color: "#f2bfd4", scale: 0.62 },
+    { x: -width * 0.3, color: "#f5d994", scale: 0.4 },
+    { x: -width * 0.26, color: "#d6b9ef", scale: 0.5 },
+    { x: -width * 0.22, color: "#f2bfd4", scale: 0.38 },
+    { x: -width * 0.18, color: "#f5d994", scale: 0.4 },
+    { x: width * 0.18, color: "#f5d994", scale: 0.4 },
+    { x: width * 0.22, color: "#f2bfd4", scale: 0.38 },
+    { x: width * 0.26, color: "#d6b9ef", scale: 0.48 },
+    { x: width * 0.3, color: "#f5d994", scale: 0.4 },
+    { x: width * 0.34, color: "#f2bfd4", scale: 0.62 },
   ];
   const trees = [
-    { x: -width * 0.36, scale: 1.12 }, { x: -width * 0.27, scale: 0.72 },
-    { x: width * 0.27, scale: 0.72 }, { x: width * 0.36, scale: 1.12 },
+    { x: -width * 0.33, scale: 1.12 }, { x: -width * 0.24, scale: 0.72 },
+    { x: width * 0.24, scale: 0.72 }, { x: width * 0.33, scale: 1.12 },
   ];
   return <group position={[0, -height * 0.27, -0.7]}>
     <mesh position={[0, -0.42, -0.82]} scale={[width * 0.38, 0.32, height * 0.16]}>
@@ -196,17 +215,18 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       <circleGeometry args={[1, 64]} /><meshStandardMaterial color="#735b6c" roughness={0.75} emissive="#49314d" emissiveIntensity={0.18} />
     </mesh>
     <GardenGrass width={width} height={height} />
-    {trees.map((tree, i) => <group key={`tree-${i}`} position={[tree.x, -0.18, -0.68]} scale={tree.scale}>
+    {trees.map((tree, i) => <group key={`tree-${i}`} position={[tree.x, -0.29, -0.68]} scale={tree.scale}>
       <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.055, 0.09, 0.9, 10]} /><meshStandardMaterial color="#806653" roughness={0.85} /></mesh>
       <mesh position={[0, 1.12, 0]}><coneGeometry args={[0.46, 0.92, 9]} /><meshStandardMaterial color="#416653" roughness={0.9} emissive="#284537" emissiveIntensity={0.14} /></mesh>
       <mesh position={[0, 1.48, 0]}><coneGeometry args={[0.36, 0.76, 9]} /><meshStandardMaterial color="#52765d" roughness={0.86} emissive="#2a503d" emissiveIntensity={0.16} /></mesh>
       <mesh position={[0, 1.78, 0]}><coneGeometry args={[0.25, 0.58, 9]} /><meshStandardMaterial color="#6c8a68" roughness={0.84} emissive="#38543d" emissiveIntensity={0.16} /></mesh>
     </group>)}
-    <mesh position={[0, 0.04, -0.4]}>
+    <mesh position={[0, -0.22, 0.28]}>
       <torusGeometry args={[Math.min(height * 0.52, width * 0.29), 0.06, 12, 72, Math.PI]} />
       <meshStandardMaterial color="#d5b779" roughness={0.38} metalness={0.28} emissive="#aa8050" emissiveIntensity={0.2} />
     </mesh>
-    {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.16, 0.18]} scale={flower.scale}>
+    <GardenWaterfall x={width * 0.2} />
+    {flowers.map((flower, i) => <group key={i} position={[flower.x, -0.31, -0.48]} scale={flower.scale}>
       <mesh position={[0, 0.22, 0]} rotation={[0, 0, -0.08]}><cylinderGeometry args={[0.018, 0.026, 0.48, 8]} /><meshStandardMaterial color="#73927a" /></mesh>
       <mesh position={[-0.07, 0.19, 0.01]} rotation={[0, 0, -0.55]}><sphereGeometry args={[0.085, 12, 8]} /><meshStandardMaterial color="#8ba788" /></mesh>
       {[0, 1, 2, 3, 4].map((petal) => <mesh key={petal} position={[Math.cos(petal * Math.PI * 0.4) * 0.105, 0.49 + Math.sin(petal * Math.PI * 0.4) * 0.105, 0]}>
@@ -214,7 +234,7 @@ export function GardenEnvironment({ width, height }: { width: number; height: nu
       </mesh>)}
       <mesh position={[0, 0.49, 0.025]}><sphereGeometry args={[0.055, 12, 10]} /><meshStandardMaterial color="#f5d994" emissive="#f5d994" emissiveIntensity={0.72} /></mesh>
     </group>)}
-    {[-1, 1].map((side) => <group key={`lantern-${side}`} position={[side * width * 0.36, -0.16, 0.12]}>
+    {[-1, 1].map((side) => <group key={`lantern-${side}`} position={[side * width * 0.31, -0.3, -0.35]}>
       <mesh><sphereGeometry args={[0.055, 16, 12]} /><meshBasicMaterial color="#ffe7a6" toneMapped={false} /></mesh>
       <pointLight color="#f5d994" intensity={0.48} distance={1.6} decay={2} />
     </group>)}
